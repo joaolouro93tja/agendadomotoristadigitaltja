@@ -1438,9 +1438,9 @@
       if (!s) return '';
       // Separar camelCase colado do PDF (ex: "MiguelFerreira" -> "Miguel Ferreira")
       s = s.replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g, '$1 $2');
-      // Remover repetição exata de palavras seguidas
+      // Remover repetição exata de palavras seguidas (ex: "João João" -> "João")
       s = s.replace(/\b([A-Za-zÀ-ÿ.'-]+)\s+\1\b/gi, '$1');
-      // Se o nome inteiro estiver duplicado lado a lado, fica apenas uma vez
+
       const mNum = s.match(/^(\d{2,5})\s+(.+)$/);
       if (mNum) {
         const num = mNum[1];
@@ -1454,6 +1454,7 @@
         }
         return `${num} ${rest}`.trim();
       }
+
       const words = s.split(/\s+/);
       if (words.length >= 2 && words.length % 2 === 0) {
         const half = words.length / 2;
@@ -1468,57 +1469,61 @@
       const driversOrder = [];
       const map = new Map();
 
-      // Primeira passagem: descobrir nomes associados a cada número de motorista (ex: 4281 -> nome)
-      const numToName = new Map();
+      // Associa cada número de motorista ao nome completo mais informativo encontrado nas linhas desse número
+      const numToBestLabel = new Map();
       matches.forEach(m => {
         const disp = cleanDriverDisplayName(m.motorista);
         const matchNumName = disp.match(/^(\d{2,5})\s+(.+)$/);
         if (matchNumName) {
           const num = matchNumName[1];
-          const nameOnly = matchNumName[2].trim();
-          if (nameOnly && !numToName.has(num)) {
-            numToName.set(num, nameOnly);
+          const prev = numToBestLabel.get(num) || '';
+          if (disp.length > prev.length) {
+            numToBestLabel.set(num, disp);
           }
         }
       });
 
-      function normalizeDriverGroupKey(drvStr, rowObj) {
+      function buildDriverKeyAndLabel(drvStr, rowObj, idx) {
         const disp = cleanDriverDisplayName(drvStr);
         if (disp) {
           const mNumName = disp.match(/^(\d{2,5})\s+(.+)$/);
           if (mNumName) {
             const num = mNumName[1];
             const nameNorm = mNumName[2].toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '');
-            return `DRV_NUM_${num}_${nameNorm}`;
+            const bestLabel = numToBestLabel.get(num) || disp;
+            return {
+              key: `NUM_${num}_${nameNorm}`,
+              label: bestLabel
+            };
           }
           const mOnlyNum = disp.match(/^(\d{2,5})$/);
           if (mOnlyNum) {
             const num = mOnlyNum[1];
-            const knownName = numToName.get(num);
-            if (knownName) {
-              return `DRV_NUM_${num}_${knownName.toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '')}`;
-            }
-            return `DRV_NUM_${num}`;
+            const bestLabel = numToBestLabel.get(num) || num;
+            return {
+              key: `NUM_${num}`,
+              label: bestLabel
+            };
           }
-          return `DRV_NAME_${disp.toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '')}`;
+          const nameNorm = disp.toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '');
+          return {
+            key: `NAME_${nameNorm}`,
+            label: disp
+          };
         }
-        // Se a linha não tem motorista mas partilha trator/reboque com um motorista conhecido, agrupa pela viatura
-        const vehKey = [normalizePlate(rowObj && rowObj.tratorMat), normalizePlate(rowObj && rowObj.reboqueMat)].filter(Boolean).join('_');
-        return vehKey ? `VEH_${vehKey}` : 'DRV_SEM_NOME';
+
+        // Linha sem nome/número explícito: tenta associar ao motorista anterior ou seguinte na mesma viatura
+        const vehKey = [normalizePlate(rowObj && rowObj.tratorMat), normalizePlate(rowObj && rowObj.reboqueMat)]
+          .filter(Boolean)
+          .join('_');
+        return {
+          key: vehKey ? `VEH_${vehKey}_IDX_${idx}` : `SOLO_${idx}`,
+          label: 'Serviço sem motorista na linha'
+        };
       }
 
-      matches.forEach(m => {
-        const disp = cleanDriverDisplayName(m.motorista);
-        const key = normalizeDriverGroupKey(disp, m);
-        let label = disp;
-        const mOnlyNum = disp.match(/^(\d{2,5})$/);
-        if (mOnlyNum && numToName.has(mOnlyNum[1])) {
-          label = `${mOnlyNum[1]} ${numToName.get(mOnlyNum[1])}`;
-        }
-        if (!label) {
-          label = 'Serviço sem motorista identificado';
-        }
-
+      matches.forEach((m, idx) => {
+        const { key, label } = buildDriverKeyAndLabel(m.motorista, m, idx);
         if (!map.has(key)) {
           map.set(key, {
             label,
@@ -1526,9 +1531,8 @@
           });
           driversOrder.push(key);
         } else {
-          // Preferir rótulo mais completo (com nome) se existir
           const existing = map.get(key);
-          if (label.length > existing.label.length && !existing.label.includes('sem motorista')) {
+          if (label.length > existing.label.length) {
             existing.label = label;
           }
         }
@@ -1542,7 +1546,7 @@
       }));
     }
 
-    function openLinksForMatches(matches) {
+    function openLinksForMatches    function openLinksForMatches(matches) {
       const uniqueUrls = Array.from(new Set(matches.map(m => m.url).filter(Boolean)));
       if (uniqueUrls.length === 0) return;
 
@@ -1702,30 +1706,52 @@
             let horaCarga = '';
             let horaDescarga = '';
 
+            const isEnvasesRow = /\bENVASES\b|RETIRAENVASES|DESCARGAENVASES/i.test(r.text);
             const rowTimes = r.items.filter(it => timeStrictRe.test(it.str));
-            if (cHoraCarga && cHoraDesc && rowTimes.length > 0) {
-              const midColX = (cHoraCarga.x + cHoraDesc.x) / 2;
-              rowTimes.forEach(it => {
-                const dCarga = Math.abs(it.x - cHoraCarga.x);
-                const dDesc = Math.abs(it.x - cHoraDesc.x);
-                if (it.x <= midColX && dCarga <= 14) {
-                  if (!horaCarga) horaCarga = it.str;
-                } else if (it.x > midColX && dDesc <= 14) {
-                  if (!horaDescarga) horaDescarga = it.str;
-                }
-              });
-            } else if (rowTimes.length > 0) {
+
+            if (rowTimes.length > 0) {
               rowTimes.sort((a, b) => a.x0 - b.x0);
-              if (rowTimes.length >= 2) {
-                horaCarga = rowTimes[0].str;
-                horaDescarga = rowTimes[1].str;
+
+              if (cHoraCarga && cHoraDesc) {
+                // Calcula o ponto médio real entre as colunas CARGA e DESCARG e aplica margem justa
+                const midColX = (cHoraCarga.x + cHoraDesc.x) / 2;
+                const colSpan = Math.max(12, Math.abs(cHoraDesc.x - cHoraCarga.x) * 0.9);
+
+                rowTimes.forEach(it => {
+                  const dCarga = Math.abs(it.x - cHoraCarga.x);
+                  const dDesc = Math.abs(it.x - cHoraDesc.x);
+                  if (it.x <= midColX && dCarga <= colSpan) {
+                    if (!horaCarga) horaCarga = it.str;
+                  } else if (it.x > midColX && dDesc <= colSpan) {
+                    if (!horaDescarga) horaDescarga = it.str;
+                  }
+                });
+
+                // Se a linha for de ENVASES e só tiver 1 hora no PDF, garante que apenas o lado correspondente fica preenchido
+                if (isEnvasesRow && rowTimes.length === 1) {
+                  const onlyTime = rowTimes[0];
+                  if (onlyTime.x <= midColX) {
+                    horaCarga = onlyTime.str;
+                    horaDescarga = '';
+                  } else {
+                    horaCarga = '';
+                    horaDescarga = onlyTime.str;
+                  }
+                }
               } else {
-                // Uma única hora na linha: se não houver hora de carga/descarga definida, fica apenas com a hora encontrada sem duplicar
-                horaCarga = rowTimes[0].str;
+                // Fallback sem cabeçalho: se houver 2 horas distintas, primeira é carga e segunda descarga;
+                // se houver apenas 1 hora, fica apenas com essa hora (nunca inventa a outra)
+                if (rowTimes.length >= 2) {
+                  horaCarga = rowTimes[0].str;
+                  horaDescarga = rowTimes[1].str;
+                } else {
+                  horaCarga = rowTimes[0].str;
+                  horaDescarga = '';
+                }
               }
             }
 
-            // Exceções de linhas partidas (ex.: envases):
+            // Exceções de linhas partidas// Exceções de linhas partidas (ex.: envases):
             // Se só existe hora de carga na linha, mantém apenas hora de carga (sem inventar/puxar descarga de outra linha).
             // Se só existe hora de descarga na linha, mantém apenas hora de descarga (sem inventar/puxar carga de outra linha).
             if (!horaCarga && !horaDescarga) return;
@@ -2022,7 +2048,7 @@
         return `
           <div class="driver-group">
             <div class="driver-group-title">
-              <span>👤 ${escapeHtml(group.driverLabel)} (${group.rows.length} serviço(s))</span>
+              <span>👤 Motorista ${group.driverNumber}: ${escapeHtml(group.driverLabel)} (${group.rows.length} serviço(s))</span>
               ${openAllButtonHtml}
             </div>
             <div class="rota-list">${cardsHtml}</div>
