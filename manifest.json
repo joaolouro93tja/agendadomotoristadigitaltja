@@ -1,14 +1,10 @@
 {
-  "name": "Agenda do Motorista - TJA",
-  "short_name": "Agenda TJA",
-  "description": "Agenda diária, calculadora salarial e folhas de rota TJA - Versão 3.2 (Beta)",
+  "name": "Agenda do Motorista - TJA (v3.3 Beta)",
+  "short_name": "Agenda TJA v3.3",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f4f6f9",
+  "background_color": "#004080",
   "theme_color": "#004080",
-  "lang": "pt-PT",
   "icons": [
     {
       "src": "./icon.svg",
@@ -16,5 +12,6 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "version": "3.3 (Beta)"
 }

@@ -883,7 +883,8 @@
   <div class="footer-signature">
     APP criada e desenvolvida por:<br>
     Motorista 3719 — João Santos Louro.<br>
-    Agenda do Motorista Versão 3.2 (Beta).
+    Agenda do Motorista Versão 3.3 (Beta).<br>
+    © 2026 JoãoLouroTJA. Todos os direitos reservados.
   </div>
 
   <!-- MODAL DE CONFIRMAÇÃO DE ELIMINAÇÃO -->
@@ -1567,17 +1568,17 @@
             }
           });
 
-          // Detetar cabeçalho da tabela e coordenadas X de cada coluna (funciona tanto para Frota como Contratados)
+          // Detetar cabeçalho da tabela (mesmo que apareça mais abaixo, noutro bloco ou com nomes variados)
           let headerY = null;
           for (const it of items) {
-            if (/\bMOTORISTA\b/i.test(it.str)) {
+            if (/\bMOTORISTA\b|\bCARGA\b|\bDESCARG|\bLOJA\b|\bLOCALIDADE\b/i.test(it.str)) {
               headerY = it.y;
               break;
             }
           }
 
           const headerItems = headerY !== null
-            ? items.filter(it => Math.abs(it.y - headerY) <= 7.0)
+            ? items.filter(it => Math.abs(it.y - headerY) <= 8.5)
             : [];
 
           function findCol(regex) {
@@ -1591,35 +1592,35 @@
 
           const cNrMot = findCol(/Nr\.?\s*MOT|Coluna2/i);
           const cMot = findCol(/\bMOTORISTA\b/i);
-          const cTrCode = findCol(/N[º°]\s*Trator/i);
+          const cTrCode = findCol(/N[º°]?\s*Trator|Trator/i);
           let cTrMat = findCol(/Mat\.?\s*Trator/i);
           const cRebCode = findCol(/\bReboque\b/i);
           const cRebMat = findCol(/Mat\.?\s*Reb/i);
           let cHoraCarga = findCol(/\bCARGA\b/i);
           const cHoraDesc = findCol(/\bDESCARG/i);
-          const cLoja = findCol(/N[º°]\s*LOJA/i);
+          const cLoja = findCol(/N[º°]?\s*LOJA|LOJA/i);
           const cLocalidade = findCol(/LOCALIDADE/i);
-          const cNota = findCol(/^NOTA:$/i);
+          const cNota = findCol(/^NOTA:?$/i);
           const cNota4 = findCol(/^NOTA:4|DESCARGA/i);
 
           if (cTrCode && !cTrMat) {
             cTrMat = cTrCode;
           }
           if (cHoraCarga && cHoraDesc && Math.abs(cHoraCarga.x - cHoraDesc.x) < 5) {
-            cHoraCarga = { x0: cHoraDesc.x0 - 13, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 10 };
+            cHoraCarga = { x0: cHoraDesc.x0 - 15, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 11 };
           }
           if (!cHoraCarga && cHoraDesc) {
-            cHoraCarga = { x0: cHoraDesc.x0 - 13, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 10 };
+            cHoraCarga = { x0: cHoraDesc.x0 - 15, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 11 };
           }
 
-          // Agrupar itens abaixo do cabeçalho por linha horizontal exata (tolerância 2.1 pt)
+          // Agrupar itens por linha horizontal com tolerância mais larga (3.2 pt) para linhas inclinadas ou notas multi-linha
           const bodyItems = items
-            .filter(it => headerY === null || it.y < headerY - 3.5)
+            .filter(it => headerY === null || it.y < headerY - 3.0)
             .sort((a, b) => (b.y - a.y) || (a.x0 - b.x0));
 
           const tableRows = [];
           bodyItems.forEach(it => {
-            let row = tableRows.find(r => Math.abs(r.y - it.y) <= 2.1);
+            let row = tableRows.find(r => Math.abs(r.y - it.y) <= 3.2);
             if (!row) {
               row = { y: it.y, items: [] };
               tableRows.push(row);
@@ -1640,28 +1641,32 @@
             let horaCarga = '';
             let horaDescarga = '';
 
-            if (cHoraCarga && cHoraDesc) {
-              r.items.forEach(it => {
-                if (timeStrictRe.test(it.str)) {
-                  if (Math.abs(it.x - cHoraCarga.x) <= 7.5) {
-                    horaCarga = it.str;
-                  } else if (Math.abs(it.x - cHoraDesc.x) <= 7.5) {
-                    horaDescarga = it.str;
-                  }
+            const rowTimes = r.items.filter(it => timeStrictRe.test(it.str));
+            if (cHoraCarga && cHoraDesc && rowTimes.length > 0) {
+              rowTimes.forEach(it => {
+                const dCarga = Math.abs(it.x - cHoraCarga.x);
+                const dDesc = Math.abs(it.x - cHoraDesc.x);
+                if (dCarga <= 18 && dCarga <= dDesc) {
+                  horaCarga = it.str;
+                } else if (dDesc <= 18 && dDesc < dCarga) {
+                  horaDescarga = it.str;
                 }
               });
             }
 
-            if (!horaCarga || !horaDescarga) {
-              const timesInRow = r.items.filter(it => timeStrictRe.test(it.str)).map(it => it.str);
+            if ((!horaCarga || !horaDescarga) && rowTimes.length >= 2) {
               const hasVeh = plateTratorRe.test(r.text) || plateRebRe.test(r.text) || /\bTRA\d+\b/i.test(r.text);
-              if (timesInRow.length >= 2 && hasVeh) {
-                horaCarga = horaCarga || timesInRow[0];
-                horaDescarga = horaDescarga || timesInRow[1];
+              if (hasVeh || (cHoraCarga && cHoraDesc)) {
+                rowTimes.sort((a, b) => a.x0 - b.x0);
+                horaCarga = horaCarga || rowTimes[0].str;
+                horaDescarga = horaDescarga || rowTimes[1].str;
               }
             }
 
-            if (!horaCarga || !horaDescarga) return;
+            // Exceções de linhas partidas (ex.: envases):
+            // Se só existe hora de carga na linha, mantém apenas hora de carga (sem inventar/puxar descarga de outra linha).
+            // Se só existe hora de descarga na linha, mantém apenas hora de descarga (sem inventar/puxar carga de outra linha).
+            if (!horaCarga && !horaDescarga) return;
 
             let nrMot = '';
             const motParts = [];
@@ -1763,10 +1768,18 @@
               }
             });
 
-            const candLinks = pageLinks.filter(lk => lk.y >= yBot && lk.y <= yTop);
+            const candLinks = pageLinks.filter(lk => lk.y >= yBot - 4 && lk.y <= yTop + 4);
             if (candLinks.length > 0) {
               candLinks.sort((a, b) => Math.abs(a.y - srv.y) - Math.abs(b.y - srv.y));
               srv.url = candLinks[0].url;
+            } else if (pageLinks.length > 0) {
+              // Fallback para planos com espaçamento irregular ou muitas linhas: procurar link mais próximo na vertical
+              const nearbyLinks = pageLinks
+                .slice()
+                .sort((a, b) => Math.abs(a.y - srv.y) - Math.abs(b.y - srv.y));
+              if (nearbyLinks.length > 0 && Math.abs(nearbyLinks[0].y - srv.y) <= 90) {
+                srv.url = nearbyLinks[0].url;
+              }
             }
 
             let journeyId = '';
@@ -1915,7 +1928,11 @@
           return `
             <div class="rota-item" style="${m.updatedRecently ? 'border-left-color: var(--warning-border);' : ''}">
               <div class="rota-item-header">
-                <span class="rota-time">🕒 Carga ${escapeHtml(m.horaCarga)} → Descarga ${escapeHtml(m.horaDescarga)}</span>
+                <span class="rota-time">🕒 ${
+            m.horaCarga && m.horaDescarga
+              ? `Carga ${escapeHtml(m.horaCarga)} → Descarga ${escapeHtml(m.horaDescarga)}`
+              : (m.horaCarga ? `Carga ${escapeHtml(m.horaCarga)}` : `Descarga ${escapeHtml(m.horaDescarga)}`)
+          }</span>
                 <span>
                   ${planoBadge}
                   ${updatedBadge}
