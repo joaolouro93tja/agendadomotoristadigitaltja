@@ -1,17 +1,10 @@
 {
-  "name": "Agenda do Motorista - TJA (v3.4 Beta)",
+  "name": "Agenda do Motorista • TJA v3.4",
   "short_name": "Agenda TJA v3.4",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#004080",
-  "theme_color": "#004080",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ],
-  "version": "3.4 (Beta)"
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "lang": "pt-PT",
+  "description": "Gestão de folhas de rota PDF (Frota e Contratados) com validação estrita de hiperligações e estimativa mensal."
 }
