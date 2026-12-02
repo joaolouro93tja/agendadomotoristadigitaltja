@@ -881,9 +881,9 @@
   </div>
 
   <div class="footer-signature">
-    APP criada e desenvolvida por:<br>
-    Motorista 3719 — João Santos Louro.<br>
-    Agenda do Motorista Versão 3.2 (Beta).
+    APP criada e desenvolvida por: Motorista 3719 - João Santos Louro.<br>
+    Agenda do Motorista Versão 3.2 (Beta).<br>
+    © 2026 JoãoLouroTJA. Todos os direitos reservados.
   </div>
 
   <!-- MODAL DE CONFIRMAÇÃO DE ELIMINAÇÃO -->
@@ -1450,11 +1450,11 @@
               rest = words.slice(0, half).join(' ');
             }
           }
-          const dupWord = rest.match(/^([A-Za-zÀ-ÿ.'-]+)\s+\1$/i);
+          const dupWord = rest.match(/^([A-Za-zÀ-ÿ.'-]+)\s+$/i);
           if (dupWord) rest = dupWord[1];
           return `NUM:${num}|NAME:${rest.toUpperCase()}`;
         }
-        const dupWordOnly = s.match(/^([A-Za-zÀ-ÿ.'-]+)\s+\1$/i);
+        const dupWordOnly = s.match(/^([A-Za-zÀ-ÿ.'-]+)\s+$/i);
         if (dupWordOnly) s = dupWordOnly[1];
         return `NAME:${s.toUpperCase()}`;
       }
@@ -1523,8 +1523,8 @@
         const parsedRows = [];
         let planDate = '';
 
-        const plateTratorRe = /\b([A-Z]{2}-\d{2}-[A-Z]{2}|\d{2}-[A-Z]{2}-\d{2}|\d{2}-\d{2}-[A-Z]{2}|[A-Z]{2}-\d{2}-\d{2})\b/;
-        const plateRebRe = /\b([A-Z]{1,2}-\d{4,6})\b/;
+        const plateTratorRe = /([A-Z]{2}-\d{2}-[A-Z]{2}|\d{2}-[A-Z]{2}-\d{2}|\d{2}-\d{2}-[A-Z]{2}|[A-Z]{2}-\d{2}-\d{2})/;
+        const plateRebRe = /([A-Z]{1,2}-\d{4,6})/;
         const timeStrictRe = /^\d{1,2}:\d{2}$/;
 
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
@@ -1562,15 +1562,14 @@
 
           items.forEach(it => {
             if (!planDate) {
-              const dm = it.str.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
+              const dm = it.str.match(/(\d{2}\/\d{2}\/\d{4})/);
               if (dm) planDate = dm[1];
             }
           });
 
-          // Detetar cabeçalho da tabela e coordenadas X de cada coluna (funciona tanto para Frota como Contratados)
           let headerY = null;
           for (const it of items) {
-            if (/\bMOTORISTA\b/i.test(it.str)) {
+            if (/MOTORISTA/i.test(it.str)) {
               headerY = it.y;
               break;
             }
@@ -1590,13 +1589,13 @@
           }
 
           const cNrMot = findCol(/Nr\.?\s*MOT|Coluna2/i);
-          const cMot = findCol(/\bMOTORISTA\b/i);
+          const cMot = findCol(/MOTORISTA/i);
           const cTrCode = findCol(/N[º°]\s*Trator/i);
           let cTrMat = findCol(/Mat\.?\s*Trator/i);
-          const cRebCode = findCol(/\bReboque\b/i);
+          const cRebCode = findCol(/Reboque/i);
           const cRebMat = findCol(/Mat\.?\s*Reb/i);
-          let cHoraCarga = findCol(/\bCARGA\b/i);
-          const cHoraDesc = findCol(/\bDESCARG/i);
+          let cHoraCarga = findCol(/CARGA/i);
+          const cHoraDesc = findCol(/DESCARG/i);
           const cLoja = findCol(/N[º°]\s*LOJA/i);
           const cLocalidade = findCol(/LOCALIDADE/i);
           const cNota = findCol(/^NOTA:$/i);
@@ -1612,7 +1611,6 @@
             cHoraCarga = { x0: cHoraDesc.x0 - 13, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 10 };
           }
 
-          // Agrupar itens abaixo do cabeçalho por linha horizontal exata (tolerância 2.1 pt)
           const bodyItems = items
             .filter(it => headerY === null || it.y < headerY - 3.5)
             .sort((a, b) => (b.y - a.y) || (a.x0 - b.x0));
@@ -1654,7 +1652,7 @@
 
             if (!horaCarga || !horaDescarga) {
               const timesInRow = r.items.filter(it => timeStrictRe.test(it.str)).map(it => it.str);
-              const hasVeh = plateTratorRe.test(r.text) || plateRebRe.test(r.text) || /\bTRA\d+\b/i.test(r.text);
+              const hasVeh = plateTratorRe.test(r.text) || plateRebRe.test(r.text) || /TRA\d+/i.test(r.text);
               if (timesInRow.length >= 2 && hasVeh) {
                 horaCarga = horaCarga || timesInRow[0];
                 horaDescarga = horaDescarga || timesInRow[1];
@@ -1685,12 +1683,12 @@
               } else if (cTrCode && (cTrCode.x0 - 3) <= x && x <= (cRebCode ? cRebCode.x0 - 2 : cTrCode.x1 + 16)) {
                 const mTr = s.match(plateTratorRe);
                 if (mTr) tratorMat = mTr[1].toUpperCase();
-                const mTc = s.match(/\b(TRA\d+)\b/i);
+                const mTc = s.match(/(TRA\d+)/i);
                 if (mTc) tratorCode = mTc[1].toUpperCase();
               } else if (cRebCode && (cRebCode.x0 - 3) <= x && x <= (cHoraCarga ? cHoraCarga.x0 - 2 : cRebCode.x1 + 16)) {
                 const mRb = s.match(plateRebRe);
                 if (mRb) reboqueMat = mRb[1].toUpperCase();
-                const mRc = s.match(/\b(REB\d+)\b/i);
+                const mRc = s.match(/(REB\d+)/i);
                 if (mRc) reboqueCode = mRc[1].toUpperCase();
               } else if (cLoja && Math.abs(x - cLoja.x) <= 7.5) {
                 if (/^\d{2,5}$/.test(s)) lojaNum = s;
@@ -1710,11 +1708,11 @@
               if (m) reboqueMat = m[1].toUpperCase();
             }
             if (!tratorCode) {
-              const m = r.text.match(/\b(TRA\d+)\b/i);
+              const m = r.text.match(/(TRA\d+)/i);
               if (m) tratorCode = m[1].toUpperCase();
             }
             if (!reboqueCode) {
-              const m = r.text.match(/\b(REB\d+)\b/i);
+              const m = r.text.match(/(REB\d+)/i);
               if (m) reboqueCode = m[1].toUpperCase();
             }
 
@@ -1738,7 +1736,6 @@
             });
           });
 
-          // Associar notas multi-linha, nomes partidos em 2 linhas e o link exato daquela linha de serviço
           rawServices.forEach((srv, idx) => {
             const yPrev = idx > 0 ? rawServices[idx - 1].y : (headerY !== null ? headerY : srv.y + 20);
             const yNext = (idx + 1 < rawServices.length) ? rawServices[idx + 1].y : 0;
