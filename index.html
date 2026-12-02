@@ -1,542 +1,2623 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0d1117">
-<title>Agenda do Motorista • TJA v3.4</title>
-<link rel="manifest" href="./manifest.json">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<style>
-  :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --surface-2: #1f2630;
-    --border: #30363d;
-    --text: #e6edf3;
-    --text-muted: #8b949e;
-    --accent: #2f81f7;
-    --accent-hover: #388bfd;
-    --success: #2ea043;
-    --warning: #d29922;
-    --danger: #f85149;
-    --radius: 12px;
-  }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background-color: var(--bg);
-    color: var(--text);
-    line-height: 1.45;
-    padding-bottom: 118px;
-  }
-
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(13, 17, 23, 0.92);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .brand-badge {
-    background: linear-gradient(135deg, var(--accent), #1f6feb);
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.78rem;
-    padding: 4px 8px;
-    border-radius: 6px;
-    letter-spacing: 0.4px;
-  }
-
-  .brand h1 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
-
-  .brand small {
-    display: block;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-  }
-
-  main {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 14px;
-  }
-
-  .tab-panel {
-    display: none;
-  }
-
-  .tab-panel.active {
-    display: block;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 14px;
-  }
-
-  .card-title {
-    margin: 0 0 10px 0;
-    font-size: 0.92rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  @media (max-width: 520px) {
-    .grid-2 {
-      grid-template-columns: 1fr;
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agenda & Calculadora do Motorista - TJA</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta id="themeColorMeta" name="theme-color" content="#004080">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --primary: #004080;
+      --secondary: #002b5b;
+      --accent-soft: #e9f2ff;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text: #333;
+      --border-color: #ccc;
+      --table-head: #f0f0f0;
+      --details-bg: #f8f9fa;
+      --details-border: #e0e0e0;
+      --success: #28a745;
+      --danger: #dc3545;
+      --warning-bg: #fff3cd;
+      --warning-border: #ffc107;
+      --warning-text: #664d03;
     }
-  }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .header {
+      background: var(--primary);
+      color: white;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 0.2s ease;
+    }
+    .header-title {
+      text-align: left;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .install-btn {
+      background: rgba(255, 255, 255, 0.22);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 10px;
+      height: 44px;
+      padding: 0 11px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex-shrink: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .install-btn.visible {
+      display: flex;
+    }
+    .install-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+    }
+    .theme-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .theme-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+    .theme-popover {
+      display: none;
+      background: var(--card-bg);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      border: 1px solid var(--details-border);
+    }
+    .theme-popover.open {
+      display: block;
+    }
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .theme-option {
+      background: var(--details-bg);
+      color: var(--text);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .theme-option.active {
+      border-color: var(--primary);
+      background: var(--accent-soft);
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(0,0,0,0.15);
+    }
+    .card {
+      background: var(--card-bg);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: background-color 0.2s ease;
+    }
+    .card.editing-mode {
+      border: 2px solid var(--warning-border);
+      box-shadow: 0 4px 14px rgba(255, 193, 7, 0.25);
+    }
+    h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary); }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 1rem;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    input:disabled {
+      background-color: var(--details-bg);
+      color: #6c757d;
+      cursor: not-allowed;
+    }
+    .row { display: flex; gap: 10px; }
+    .row .form-group { flex: 1; }
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .checkbox-group input { width: auto; }
+    button.action-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      width: 100%;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.action-btn:active { background: var(--secondary); }
+    .monthly-io-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .monthly-io-row button.action-btn {
+      width: 50%;
+      font-size: 0.9rem;
+      padding: 10px;
+    }
+    button.cancel-btn {
+      background: #6c757d;
+      color: white;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+      width: 100%;
+    }
+    .edit-banner {
+      display: none;
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid var(--warning-border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      font-weight: bold;
+    }
+    .edit-banner.active {
+      display: block;
+    }
+    .feedback-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      font-weight: bold;
+    }
+    .feedback-box.error {
+      display: block;
+      background: #f8d7da;
+      color: #842029;
+      border: 1px solid #f5c2c7;
+    }
+    .feedback-box.success {
+      display: block;
+      background: #d1e7dd;
+      color: #0f5132;
+      border: 1px solid #badbcc;
+    }
+    .summary-box {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--primary);
+      padding: 12px;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+    .summary-row.total {
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--success);
+      border-top: 1px solid var(--border-color);
+      padding-top: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.82rem;
+    }
+    th, td {
+      border: 1px solid var(--details-border);
+      padding: 8px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    th { background: var(--table-head); }
+    .detail-list {
+      text-align: left;
+      line-height: 1.4;
+      font-size: 0.8rem;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      margin: 1px 2px 1px 0;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid var(--border-color);
+    }
+    .tag-special {
+      background: #fff3cd;
+      color: #664d03;
+      border-color: #ffe69c;
+    }
+    .tag-alert {
+      background: #f8d7da;
+      color: #842029;
+      border-color: #f5c2c7;
+    }
+    .row-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: center;
+    }
+    .btn-edit {
+      background: #0d6efd;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-del {
+      background: var(--danger);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+    details {
+      background: var(--details-bg);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--details-border);
+      margin-bottom: 12px;
+    }
+    summary {
+      font-weight: bold;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .cycle-info {
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: bold;
+      margin-top: -4px;
+      margin-bottom: 8px;
+    }
+    .badge-trimestral {
+      font-size: 0.75rem;
+      font-weight: normal;
+      color: var(--success);
+    }
+    .footer-signature {
+      text-align: center;
+      margin-top: 20px;
+      padding: 12px;
+      font-size: 0.85rem;
+      opacity: 0.75;
+      border-top: 1px solid var(--details-border);
+    }
 
-  label {
-    display: block;
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    margin-bottom: 4px;
-  }
+    .rota-alert-banner {
+      display: none;
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 2px solid var(--warning-border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      line-height: 1.4;
+    }
+    .rota-alert-banner.active {
+      display: block;
+    }
+    .rota-alert-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .rota-btn-sm {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .tag-updated {
+      background: #ffe69c;
+      color: #664d03;
+      border-color: #ffca2c;
+    }
 
-  input, select {
-    width: 100%;
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 9px 11px;
-    font-size: 0.9rem;
-    outline: none;
-  }
-
-  input:focus, select:focus {
-    border-color: var(--accent);
-  }
-
-  button {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 9px 13px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-
-  button:hover {
-    background: var(--accent-hover);
-  }
-
-  button.secondary {
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-
-  button.secondary:hover {
-    background: #28313e;
-  }
-
-  button.small {
-    padding: 6px 10px;
-    font-size: 0.78rem;
-  }
-
-  .dropzone {
-    border: 1.5px dashed var(--border);
-    border-radius: 10px;
-    padding: 14px;
-    text-align: center;
-    background: var(--surface-2);
-    cursor: pointer;
-    transition: border-color 0.2s;
-  }
-
-  .dropzone:hover, .dropzone.dragover {
-    border-color: var(--accent);
-  }
-
-  .dropzone p {
-    margin: 4px 0 0 0;
-    font-size: 0.78rem;
-    color: var(--text-muted);
-  }
-
-  .status-pill {
-    font-size: 0.72rem;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-  }
-
-  .status-pill.ok {
-    color: #56d364;
-    border-color: rgba(46, 160, 67, 0.4);
-    background: rgba(46, 160, 67, 0.12);
-  }
-
-  .status-pill.warn {
-    color: #e3b341;
-    border-color: rgba(210, 153, 34, 0.4);
-    background: rgba(210, 153, 34, 0.12);
-  }
-
-  .result-item {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 11px;
-    margin-bottom: 10px;
-  }
-
-  .result-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-
-  .plate-badge {
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: #fff;
-    background: #1f6feb;
-    padding: 2px 8px;
-    border-radius: 6px;
-  }
-
-  .source-tag {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    background: var(--bg);
-    padding: 2px 6px;
-    border-radius: 5px;
-    border: 1px solid var(--border);
-  }
-
-  .route-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding: 7px 11px;
-    border-radius: 8px;
-    background: rgba(46, 160, 67, 0.15);
-    border: 1px solid rgba(46, 160, 67, 0.45);
-    color: #7ee787;
-    text-decoration: none;
-    font-size: 0.82rem;
-    font-weight: 600;
-    word-break: break-all;
-  }
-
-  .no-link-note {
-    display: inline-block;
-    margin-top: 6px;
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    background: var(--bg);
-    border: 1px dashed var(--border);
-    padding: 5px 9px;
-    border-radius: 7px;
-  }
-
-  .snippet {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-top: 6px;
-    white-space: pre-wrap;
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-  }
-
-  .chip {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 4px 10px;
-    font-size: 0.76rem;
-    cursor: pointer;
-  }
-
-  .chip:hover {
-    border-color: var(--accent);
-  }
-
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 10px;
-  }
-
-  .kpi {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
-  }
-
-  .kpi small {
-    color: var(--text-muted);
-    font-size: 0.72rem;
-    display: block;
-  }
-
-  .kpi strong {
-    font-size: 1.05rem;
-    margin-top: 2px;
-    display: block;
-  }
-
-  .site-footer {
-    max-width: 720px;
-    margin: 8px auto 12px auto;
-    padding: 12px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    text-align: center;
-  }
-
-  nav.bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(22, 27, 34, 0.96);
-    backdrop-filter: blur(10px);
-    border-top: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    z-index: 30;
-  }
-
-  .nav-btn {
-    background: transparent;
-    color: var(--text-muted);
-    border-radius: 0;
-    padding: 10px 6px;
-    font-size: 0.75rem;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .nav-btn.active {
-    color: var(--accent);
-    background: rgba(47, 129, 247, 0.08);
-  }
-
-  .muted {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-  }
-
-  .row-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 10px;
-  }
-</style>
+    /* Folhas de Rota / Escala Diária */
+    .rota-meta {
+      background: var(--details-bg);
+      border: 1px solid var(--details-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .rota-turnos-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .turno-btn {
+      flex: 1;
+      min-width: 130px;
+      background: var(--details-bg);
+      color: var(--text);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+    }
+    .turno-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .driver-group {
+      margin-top: 10px;
+      border: 1px solid var(--details-border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--card-bg);
+    }
+    .driver-group-title {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .rota-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .rota-item {
+      background: var(--details-bg);
+      border: 1px solid var(--details-border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .rota-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .rota-time {
+      font-weight: bold;
+      color: var(--primary);
+      font-size: 0.92rem;
+    }
+    .rota-dest {
+      font-weight: bold;
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+    }
+    .rota-sub {
+      font-size: 0.82rem;
+      opacity: 0.85;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .rota-note {
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid var(--warning-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+    }
+    .rota-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .rota-link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--success);
+      color: white;
+      text-decoration: none;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+      flex: 1;
+      min-width: 150px;
+    }
+    .rota-link-btn.disabled {
+      background: #6c757d;
+      pointer-events: none;
+      opacity: 0.75;
+    }
+    .rota-copy-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    /* Modal de confirmação de eliminação */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--card-bg);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 18px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--details-border);
+    }
+    .modal-title {
+      margin: 0 0 8px 0;
+      font-size: 1.1rem;
+      color: var(--danger);
+    }
+    .modal-detail {
+      background: var(--details-bg);
+      border: 1px solid var(--details-border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.85rem;
+      margin: 10px 0 14px 0;
+      line-height: 1.45;
+    }
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    .modal-btn-cancel {
+      flex: 1;
+      background: #6c757d;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-btn-confirm {
+      flex: 1;
+      background: var(--danger);
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <span class="brand-badge">TJA v3.4</span>
-    <div>
-      <h1>Agenda do Motorista</h1>
-      <small>Links estritos • Sem suposições de rota</small>
+  <div class="header">
+    <div class="header-title">
+      <h1 style="margin:0; font-size: 1.3rem;">Agenda do Motorista</h1>
+      <small>TJA - Calculadora Mensal</small>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="install-btn" id="installAppBtn" title="Instalar App" aria-label="Instalar App" onclick="triggerInstallApp()">📲 Instalar App</button>
+      <button type="button" class="theme-btn" id="themeToggleBtn" title="Mudar cores" aria-label="Mudar cores" onclick="toggleThemeMenu()">🎨</button>
     </div>
   </div>
-  <span id="pdfStatusBadge" class="status-pill">Sem PDFs</span>
-</header>
 
-<main>
-  <section id="tab-rotas" class="tab-panel active">
-    <div class="card">
-      <div class="card-title">
-        <span>Carregar Planos PDF</span>
-        <button class="secondary small" id="btnClearPdfs">Limpar PDFs</button>
+  <!-- PAINEL DE CORES (ABRE AO TOCAR NO ÍCONE 🎨) -->
+  <div class="theme-popover" id="themePopover">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:var(--primary); font-size:0.95rem;">🎨 Escolher Cor / Tema</strong>
+      <small style="opacity:0.75;">Guardado no telemóvel</small>
+    </div>
+    <div class="theme-grid" id="themeGrid"></div>
+  </div>
+
+  <!-- CONFIGURAÇÃO DE VALORES FIXOS E DESCONTOS -->
+  <div class="card">
+    <details>
+      <summary>⚙️ Configurar Salário & Taxa de IRS</summary>
+      <div style="margin-top: 12px;">
+        <div class="form-group">
+          <label>Vencimento Base (€)</label>
+          <input type="number" id="cfgBase" value="1014.02" step="0.01" onchange="updateBaseConfig()">
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Complemento Cl. 59 (€)</label>
+            <input type="number" id="cfgCl59" value="20.28" step="0.01" onchange="updateBaseConfig()">
+          </div>
+          <div class="form-group">
+            <label>Retribuição Cl. 61 (€)</label>
+            <input type="number" id="cfgCl61" value="496.46" step="0.01" onchange="updateBaseConfig()">
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label>Diuturnidades / Outros (€)</label>
+            <input type="number" id="cfgDiuturnidades" value="0.00" step="0.01" placeholder="Ex: 30.00" onchange="updateBaseConfig()">
+          </div>
+          <div class="form-group">
+            <label>Taxa Retenção IRS (%)</label>
+            <input type="number" id="cfgTaxaIrs" value="3.70" step="0.01" placeholder="Ex: 3.70" onchange="updateBaseConfig()">
+          </div>
+        </div>
       </div>
-      <p class="muted" style="margin-top:0">
-        Na v3.4, apenas as hiperligações <strong>explicitamente extraídas</strong> do PDF e associadas ao registo/bloco correspondente são apresentadas. Se um serviço não tiver ligação válida ou estiver errado/inexistente no PDF, fica assinalado como sem ligação assumida.
-      </p>
-      <div class="grid-2">
-        <div>
-          <label>PDF Frota</label>
-          <div class="dropzone" id="dropFrota">
-            <strong>Selecionar PDF Frota</strong>
-            <p id="frotaInfo">Nenhum ficheiro carregado</p>
-            <input type="file" id="fileFrota" accept="application/pdf" hidden>
-          </div>
-        </div>
-        <div>
-          <label>PDF Contratados</label>
-          <div class="dropzone" id="dropContratados">
-            <strong>Selecionar PDF Contratados</strong>
-            <p id="contratadosInfo">Nenhum ficheiro carregado</p>
-            <input type="file" id="fileContratados" accept="application/pdf" hidden>
-          </div>
-        </div>
+    </details>
+  </div>
+
+  <!-- MOTOR DE BUSCA: FOLHAS DE ROTA POR MATRÍCULA -->
+  <div class="card" id="folhasRotaCard">
+    <h2>🚚 Folhas de Rota / Escala Diária (PDF)</h2>
+    <div class="rota-meta" id="rotaMetaBox" style="flex-direction:column; align-items:flex-start; gap:8px;">
+      <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span id="rotaFileStatusFrota"><strong>🚚 Frota:</strong> Nenhum PDF carregado.</span>
+        <span id="rotaBadgeFrota" class="tag" style="display:none;"></span>
+      </div>
+      <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span id="rotaFileStatusContratados"><strong>🤝 Contratados:</strong> Nenhum PDF carregado.</span>
+        <span id="rotaBadgeContratados" class="tag" style="display:none;"></span>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">
-        <span>Pesquisar Matrícula ou Motorista</span>
+    <div class="row" style="margin-bottom:8px;">
+      <div class="form-group" style="flex:1; margin-bottom:0;">
+        <button type="button" class="action-btn" onclick="triggerRotaPdfUpload('frota')" style="padding:10px; font-size:0.88rem;">📄 PDF Frota</button>
       </div>
-      <div class="grid-2">
-        <div>
-          <label for="searchInput">Matrícula / Motorista / Cargas</label>
-          <input type="text" id="searchInput" placeholder="Ex.: AA-00-BB ou nome...">
+      <div class="form-group" style="flex:1; margin-bottom:0;">
+        <button type="button" class="action-btn" onclick="triggerRotaPdfUpload('contratados')" style="padding:10px; font-size:0.88rem; background:var(--secondary);">📄 PDF Contratados</button>
+      </div>
+      <input type="file" id="rotaPdfInput" accept=".pdf,application/pdf" style="display:none;" onchange="handleRotaPdfFile(event)">
+    </div>
+
+    <div class="rota-turnos-bar" id="rotaSourceFilterBar" style="margin-bottom:10px;">
+      <button type="button" class="turno-btn active" id="btnSourceTodos" onclick="setSourceFilter('todos')">Ambos (Frota + Contratados)</button>
+      <button type="button" class="turno-btn" id="btnSourceFrota" onclick="setSourceFilter('frota')">Só Frota</button>
+      <button type="button" class="turno-btn" id="btnSourceContratados" onclick="setSourceFilter('contratados')">Só Contratados</button>
+    </div>
+
+    <div class="row">
+      <div class="form-group" style="flex:1.2;">
+        <label for="searchMatricula">Matrícula Atual (Trator ou Reboque)</label>
+        <input type="text" id="searchMatricula" placeholder="Ex: BL-35-HL ou AT-91-TA" oninput="onSearchMatriculaInput()" style="text-transform:uppercase;">
+      </div>
+      <div class="form-group" style="flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+          <label for="searchMatriculaOriginal" style="margin:0;">Matrícula na Folha (se trocou)</label>
+          <button type="button" onclick="clearOriginalMatricula()" style="background:var(--details-bg); color:var(--primary); border:1px solid var(--border-color); border-radius:6px; padding:2px 7px; font-size:0.74rem; font-weight:bold; cursor:pointer;">Limpar</button>
         </div>
-        <div>
-          <label for="filterSource">Origem</label>
-          <select id="filterSource">
-            <option value="ALL">Todas (Frota + Contratados)</option>
-            <option value="FROTA">Apenas Frota</option>
-            <option value="CONTRATADOS">Apenas Contratados</option>
+        <input type="text" id="searchMatriculaOriginal" placeholder="Opcional (ex: AA-00-AA)" oninput="onSearchMatriculaInput()" style="text-transform:uppercase;">
+      </div>
+    </div>
+
+    <div class="checkbox-group" style="margin-top:-4px; margin-bottom:10px;">
+      <input type="checkbox" id="saveDefaultPlate" checked onchange="toggleSaveDefaultPlate()">
+      <label for="saveDefaultPlate" style="margin:0; font-weight:normal; cursor:pointer;">Memorizar esta matrícula no telemóvel</label>
+    </div>
+
+    <div class="checkbox-group" style="margin-top:-4px; margin-bottom:10px;">
+      <input type="checkbox" id="autoOpenLinksOnMatch" onchange="toggleAutoOpenLinks()">
+      <label for="autoOpenLinksOnMatch" style="margin:0; font-weight:normal; cursor:pointer;">Abrir automaticamente os links das folhas ao carregar o PDF</label>
+    </div>
+
+    <div class="rota-turnos-bar" id="rotaTurnosBar" style="display:none;">
+      <button type="button" class="turno-btn active" id="btnTurnoTodos" onclick="setTurnoFilter('todos')">Todos (Motorista 1 e 2)</button>
+      <button type="button" class="turno-btn" id="btnTurno1" onclick="setTurnoFilter('m1')">Motorista 1 (Manhã)</button>
+      <button type="button" class="turno-btn" id="btnTurno2" onclick="setTurnoFilter('m2')">Motorista 2 (Tarde)</button>
+    </div>
+
+    <div class="rota-alert-banner" id="rotaUpdateAlert">
+      <div id="rotaUpdateAlertText"></div>
+      <div class="rota-alert-actions">
+        <button type="button" class="rota-btn-sm" id="btnCheckRemoteLinks" onclick="checkRemoteSheetsForUpdates()">🔄 Verificar Folhas Agora</button>
+        <button type="button" class="rota-btn-sm" id="btnEnableSysNotif" onclick="requestSystemNotificationPermission()">🔔 Ativar Notificação do Telemóvel</button>
+        <button type="button" class="rota-btn-sm" style="background:#6c757d;" onclick="dismissRotaUpdateAlert()"> Dispensar</button>
+      </div>
+    </div>
+
+    <div class="feedback-box" id="rotaFeedback"></div>
+    <div id="rotaResultsContainer" class="rota-list"></div>
+  </div>
+
+  <!-- REGISTO DIÁRIO / EDIÇÃO -->
+  <div class="card" id="entryCard">
+    <h2 id="formCardTitle">➕ Registo Diário de Serviço</h2>
+
+    <div class="edit-banner" id="editBanner">
+      ✏️ A editar o registo do dia <span id="editingDateLabel">--</span>. Altere os dados e clique em "Guardar Alterações".
+    </div>
+
+    <div class="feedback-box" id="formFeedback" role="alert"></div>
+
+    <form id="entryForm">
+      <input type="hidden" id="editingId" value="">
+
+      <div class="form-group">
+        <label>Data</label>
+        <input type="date" id="date" required>
+      </div>
+
+      <div class="row">
+        <div class="form-group">
+          <label>Tipo de Dia / Registo</label>
+          <select id="nightType" onchange="toggleFormFields()">
+            <option value="diurna">Trabalho Diurno ☀️</option>
+            <option value="noturna">Trabalho Noturno 🌙</option>
+            <option value="folga">Folga 🟢</option>
+            <option value="ferias">Férias 🏖️</option>
+            <option value="falta_justificada">Falta Justificada ⚠️</option>
+            <option value="falta_injustificada">Falta Injustificada ❌ (Desconta Base)</option>
+          </select>
+        </div>
+        <div class="form-group" id="groupHours">
+          <label>Horas de Jornada</label>
+          <input type="number" id="hours" min="0" max="15" step="0.5" placeholder="Ex: 10" value="10">
+        </div>
+      </div>
+
+      <div class="row" id="groupExtraFields">
+        <div class="form-group">
+          <label>Pernoita</label>
+          <select id="pernoita">
+            <option value="nenhuma">Sem Pernoita</option>
+            <option value="nacional">Nacional (31,00 €)</option>
+            <option value="iberico">Ibérico (32,00 €)</option>
+            <option value="internacional">Internacional (44,00 €)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Dia Especial</label>
+          <select id="specialDay">
+            <option value="normal">Dia Normal Útil</option>
+            <option value="sabado">Sábado</option>
+            <option value="domingo">Domingo / Feriado</option>
           </select>
         </div>
       </div>
-      <div class="row-actions">
-        <button id="btnSearch">Pesquisar</button>
-        <button class="secondary" id="btnSavePlate">Guardar Matrícula</button>
-        <button class="secondary" id="btnShowAll">Listar Tudo</button>
+
+      <div class="form-group checkbox-group" id="groupCarga">
+        <input type="checkbox" id="temCargaDescarga" checked>
+        <label for="temCargaDescarga" style="margin:0; cursor:pointer;">Houve Carga / Descarga hoje? (3,25 €/dia)</label>
       </div>
-      <div id="savedPlatesContainer" class="chips"></div>
+
+      <button type="submit" class="action-btn" id="submitEntryBtn" style="margin-top:10px;">Guardar Dia na Agenda</button>
+      <button type="button" class="cancel-btn" id="cancelEditBtn" style="display:none;" onclick="cancelEditing()">Cancelar Edição</button>
+    </form>
+  </div>
+
+  <!-- SELETOR DE MÊS E RESUMO MENSAL ESTIMADO -->
+  <div class="card">
+    <h2>📊 Resumo Mensal Estimado</h2>
+    
+    <div class="form-group">
+      <label>Selecionar Mês do Processamento</label>
+      <input type="month" id="filterMonth" onchange="renderApp()">
+    </div>
+    <div class="cycle-info" id="cycleDatesInfo">
+      📅 Ciclo de variáveis: --/-- a --/--
     </div>
 
-    <div class="card">
-      <div class="card-title">
-        <span>Resultados</span>
-        <span id="resultsCount" class="status-pill">0 registos</span>
+    <!-- PRÉMIO TRIMESTRAL (CLÁUSULA 69ª) -->
+    <div class="form-group" style="background:var(--accent-soft); padding:10px; border-radius:8px; border:1px solid var(--border-color);">
+      <label id="labelPremio">🏆 Prémio Trimestral (Cl. 69ª) <span id="badgeTrimestral" class="badge-trimestral"></span></label>
+      <div class="checkbox-group" style="margin-bottom:8px;">
+        <input type="checkbox" id="enablePremio" onchange="togglePremioInput()">
+        <label for="enablePremio" style="margin:0; cursor:pointer; font-weight:normal;">Recebeu prémio de objetivos este mês?</label>
       </div>
-      <div id="resultsList">
-        <p class="muted">Carregue um PDF de Frota ou Contratados para pesquisar.</p>
+      <input type="number" id="premioTrimestral" value="0" step="0.01" placeholder="Valor do prémio em €" onchange="savePremioValue()">
+    </div>
+
+    <!-- AJUDAS COMPENSATÓRIAS EXTRA -->
+    <div class="form-group" style="background:var(--details-bg); padding:10px; border-radius:8px; border:1px solid var(--details-border);">
+      <label>💶 Ajudas Compensatórias Extra / Outros (€)</label>
+      <input type="number" id="ajudasExtra" value="0" step="0.01" placeholder="Ex: 50.00" onchange="renderApp()">
+    </div>
+
+    <div class="summary-box">
+      <div class="summary-row">
+        <span>Total Fixos (com ajuste de faltas):</span>
+        <span id="totalFixosDisplay">1 530,76 €</span>
+      </div>
+      <div class="summary-row">
+        <span>Variáveis Sujeitas (Fim de Semana / Cargas / Noturno):</span>
+        <span id="totalVariávelTributavel">0,00 €</span>
+      </div>
+      <div class="summary-row">
+        <span>Ajudas Custo / Refeições / Prémio / Extras (Isentas):</span>
+        <span id="totalIsento">0,00 €</span>
+      </div>
+      <div class="summary-row">
+        <span>Descontos Est. (SS 11% + IRS <span id="irsLabel">3.70%</span>):</span>
+        <span id="totalDescontos" style="color:red;">- 0,00 €</span>
+      </div>
+      <div class="summary-row total">
+        <span>ESTIMATIVA LÍQUIDA MENSAL:</span>
+        <span id="totalLiquido">0,00 €</span>
       </div>
     </div>
-  </section>
+  </div>
 
-  <section id="tab-calc" class="tab-panel">
-    <div class="card">
-      <div class="card-title">Estimativa Mensal & Turnos</div>
-      <div class="grid-2">
-        <div>
-          <label for="baseSalary">Vencimento Base (€)</label>
-          <input type="number" id="baseSalary" step="0.01" value="950">
-        </div>
-        <div>
-          <label for="mealAllowance">Subsídio Alimentação / Dia (€)</label>
-          <input type="number" id="mealAllowance" step="0.01" value="6.00">
-        </div>
-        <div>
-          <label for="workDays">Dias Trabalhados (Ciclo)</label>
-          <input type="number" id="workDays" min="0" max="31" value="21">
-        </div>
-        <div>
-          <label for="extraHours">Horas Extra / Noturnas (€)</label>
-          <input type="number" id="extraHours" step="0.01" value="0">
-        </div>
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi">
-          <small>Subsídio Alimentação Total</small>
-          <strong id="kpiMeal">0,00 €</strong>
-        </div>
-        <div class="kpi">
-          <small>Estimativa Bruta</small>
-          <strong id="kpiGross">0,00 €</strong>
-        </div>
+  <!-- REGISTOS DO CICLO -->
+  <div class="card">
+    <h2>📅 Histórico do Ciclo Selecionado</h2>
+    <div class="monthly-io-row">
+      <button type="button" class="action-btn" onclick="downloadMonthHistory()">⬇️ Download Mês</button>
+      <button type="button" class="action-btn" onclick="triggerUploadMonthHistory()">⬆️ Upload Mês</button>
+      <input type="file" id="uploadMonthFile" accept=".json,application/json" style="display:none;" onchange="handleUploadMonthHistory(event)">
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Discriminação Completa</th>
+            <th>Horas</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="logsTable">
+        </tbody>
+      </table>
+    </div>
+    <br>
+    <button type="button" class="action-btn" onclick="askClearCycleLogs()" style="background:#dc3545;">Limpar Histórico deste Ciclo</button>
+  </div>
+
+  <div class="footer-signature">
+    APP criada e desenvolvida por:<br>
+    Motorista 3719 — João Santos Louro.<br>
+    Agenda do Motorista Versão 3.2 (Beta).
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE ELIMINAÇÃO -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="modalTitle">⚠️ Confirmar Eliminação</h3>
+      <p id="modalMessage" style="margin:0; font-size:0.9rem;"></p>
+      <div class="modal-detail" id="modalDetail"></div>
+      <div class="modal-buttons">
+        <button type="button" class="modal-btn-cancel" onclick="closeConfirmModal()">Manter / Cancelar</button>
+        <button type="button" class="modal-btn-confirm" id="modalConfirmBtn">Sim, Eliminar</button>
       </div>
     </div>
-  </section>
+  </div>
 
-  <section id="tab-dados" class="tab-panel">
-    <div class="card">
-      <div class="card-title">Exportar / Importar Configuração</div>
-      <p class="muted">Guarde ou restaure matrículas favoritas e parâmetros em formato JSON.</p>
-      <div class="row-actions">
-        <button id="btnExportJson">Exportar JSON</button>
-        <button class="secondary" id="btnImportJsonTrigger">Importar JSON</button>
-        <input type="file" id="importJsonFile" accept="application/json" hidden>
+  <!-- MODAL DE INSTRUÇÕES DE INSTALAÇÃO PWA -->
+  <div class="modal-backdrop" id="installHelpModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="installModalTitle" style="color:var(--primary);">📲 Instalar Agenda do Motorista</h3>
+      <p id="installModalMessage" style="margin:0; font-size:0.9rem; line-height:1.45;"></p>
+      <div class="modal-detail" id="installModalSteps"></div>
+      <div class="modal-buttons">
+        <button type="button" class="modal-btn-confirm" style="background:var(--primary);" onclick="closeInstallHelpModal()">Percebido</button>
       </div>
-      <pre id="debugLog" class="snippet" style="margin-top:12px;"></pre>
     </div>
-  </section>
+  </div>
 
-  <footer class="site-footer" id="appFooter">
-    APP criada e desenvolvida por: Motorista 3719 - João Santos Louro. Agenda do Motorista Versão 3.4 (Beta). © 2026 JoãoLouroTJA. Todos os direitos reservados.
-  </footer>
-</main>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
 
-<nav class="bottom-nav">
-  <button class="nav-btn active" data-tab="tab-rotas">
-    <span>Rotas & PDF</span>
-  </button>
-  <button class="nav-btn" data-tab="tab-calc">
-    <span>Estimativa</span>
-  </button>
-  <button class="nav-btn" data-tab="tab-dados">
-    <span>Dados</span>
-  </button>
-</nav>
+    const VALOR_CARGA_DESCARGA_DIA = 3.25;
 
-<script src="./app.js"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    const TEMAS = {
+      azul: {
+        nome: "Azul TJA",
+        swatch: "#004080",
+        primary: "#004080",
+        secondary: "#002b5b",
+        accentSoft: "#e9f2ff",
+        bg: "#f4f6f9",
+        cardBg: "#ffffff",
+        text: "#333333",
+        borderColor: "#cccccc",
+        tableHead: "#f0f0f0",
+        detailsBg: "#f8f9fa",
+        detailsBorder: "#e0e0e0"
+      },
+      verde: {
+        nome: "Verde Estrada",
+        swatch: "#1b6b43",
+        primary: "#1b6b43",
+        secondary: "#12492d",
+        accentSoft: "#e6f4ec",
+        bg: "#f2f7f4",
+        cardBg: "#ffffff",
+        text: "#223028",
+        borderColor: "#c4d4cb",
+        tableHead: "#eaf2ed",
+        detailsBg: "#f5f9f6",
+        detailsBorder: "#dce8e0"
+      },
+      borgonha: {
+        nome: "Borgonha",
+        swatch: "#7a1c32",
+        primary: "#7a1c32",
+        secondary: "#521020",
+        accentSoft: "#fcebed",
+        bg: "#f8f4f5",
+        cardBg: "#ffffff",
+        text: "#2f2427",
+        borderColor: "#d9c7cc",
+        tableHead: "#f3eaec",
+        detailsBg: "#fbf7f8",
+        detailsBorder: "#e8dadc"
+      },
+      ambar: {
+        nome: "Âmbar",
+        swatch: "#b45309",
+        primary: "#b45309",
+        secondary: "#7c3705",
+        accentSoft: "#fef3c7",
+        bg: "#faf6f0",
+        cardBg: "#ffffff",
+        text: "#2e261d",
+        borderColor: "#ded2c1",
+        tableHead: "#f4ede2",
+        detailsBg: "#fcf9f4",
+        detailsBorder: "#eadfce"
+      },
+      ardosia: {
+        nome: "Cinza Ardósia",
+        swatch: "#334155",
+        primary: "#334155",
+        secondary: "#1e293b",
+        accentSoft: "#e2e8f0",
+        bg: "#f1f5f9",
+        cardBg: "#ffffff",
+        text: "#1e293b",
+        borderColor: "#cbd5e1",
+        tableHead: "#e2e8f0",
+        detailsBg: "#f8fafc",
+        detailsBorder: "#cbd5e1"
+      },
+      escuro: {
+        nome: "Modo Noturno",
+        swatch: "#0f172a",
+        primary: "#1d4ed8",
+        secondary: "#1e3a8a",
+        accentSoft: "#1e293b",
+        bg: "#0f172a",
+        cardBg: "#1e293b",
+        text: "#f1f5f9",
+        borderColor: "#475569",
+        tableHead: "#334155",
+        detailsBg: "#162032",
+        detailsBorder: "#334155"
+      }
+    };
+
+    let temaAtual = localStorage.getItem('tja_theme') || 'azul';
+
+    function aplicarTema(chave) {
+      const tema = TEMAS[chave] || TEMAS.azul;
+      temaAtual = TEMAS[chave] ? chave : 'azul';
+      localStorage.setItem('tja_theme', temaAtual);
+
+      const root = document.documentElement;
+      root.style.setProperty('--primary', tema.primary);
+      root.style.setProperty('--secondary', tema.secondary);
+      root.style.setProperty('--accent-soft', tema.accentSoft);
+      root.style.setProperty('--bg', tema.bg);
+      root.style.setProperty('--card-bg', tema.cardBg);
+      root.style.setProperty('--text', tema.text);
+      root.style.setProperty('--border-color', tema.borderColor);
+      root.style.setProperty('--table-head', tema.tableHead);
+      root.style.setProperty('--details-bg', tema.detailsBg);
+      root.style.setProperty('--details-border', tema.detailsBorder);
+
+      const metaTheme = document.getElementById('themeColorMeta');
+      if (metaTheme) metaTheme.setAttribute('content', tema.primary);
+
+      renderThemeButtons();
+    }
+
+    function renderThemeButtons() {
+      const grid = document.getElementById('themeGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      Object.keys(TEMAS).forEach(key => {
+        const t = TEMAS[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'theme-option' + (key === temaAtual ? ' active' : '');
+        btn.onclick = () => aplicarTema(key);
+        btn.innerHTML = `
+          <span class="swatch" style="background:${t.swatch};"></span>
+          <span>${t.nome}</span>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    function toggleThemeMenu() {
+      const pop = document.getElementById('themePopover');
+      pop.classList.toggle('open');
+    }
+
+    aplicarTema(temaAtual);
+
+    /* ================= FOLHAS DE ROTA (PDF -> MATRÍCULA -> MOTORISTA 1 & 2 -> LINKS + ALERTAS) ================= */
+    const ROTA_SNAPSHOTS_KEY = 'tja_rota_snapshots_v1';
+    const ROTA_PENDING_ALERT_KEY = 'tja_rota_pending_alert_v1';
+    let rotaSnapshots = JSON.parse(localStorage.getItem(ROTA_SNAPSHOTS_KEY) || '{}');
+    let pendingRotaAlert = JSON.parse(localStorage.getItem(ROTA_PENDING_ALERT_KEY) || 'null');
+
+    function saveRotaSnapshots() {
+      localStorage.setItem(ROTA_SNAPSHOTS_KEY, JSON.stringify(rotaSnapshots));
+    }
+
+    function setPendingRotaAlert(alertObj) {
+      pendingRotaAlert = alertObj;
+      if (alertObj) {
+        localStorage.setItem(ROTA_PENDING_ALERT_KEY, JSON.stringify(alertObj));
+      } else {
+        localStorage.removeItem(ROTA_PENDING_ALERT_KEY);
+      }
+      renderRotaUpdateAlertBanner();
+    }
+
+    function dismissRotaUpdateAlert() {
+      setPendingRotaAlert(null);
+    }
+
+    function renderRotaUpdateAlertBanner() {
+      const banner = document.getElementById('rotaUpdateAlert');
+      const textEl = document.getElementById('rotaUpdateAlertText');
+      if (!banner || !textEl) return;
+
+      if (!pendingRotaAlert || !pendingRotaAlert.message) {
+        banner.classList.remove('active');
+        textEl.innerText = '';
+        return;
+      }
+
+      textEl.innerText = pendingRotaAlert.message;
+      banner.classList.add('active');
+    }
+
+    async function requestSystemNotificationPermission() {
+      if (!('Notification' in window)) {
+        showRotaFeedback('Este navegador não suporta notificações de sistema.', 'error');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        showRotaFeedback('As notificações do telemóvel já estão ativas.', 'success');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        showRotaFeedback('Notificações do telemóvel ativadas com sucesso!', 'success');
+      } else {
+        showRotaFeedback('Permissão de notificação não concedida.', 'error');
+      }
+    }
+
+    function playAlertSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(660, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (e) {}
+    }
+
+    function triggerPlateUpdateNotification(plateLabel, detailText) {
+      const msg = `⚠️ Atenção: a matrícula ${plateLabel} recebeu atualizações no serviço${detailText ? ' (' + detailText + ')' : ''}.`;
+      setPendingRotaAlert({
+        plate: plateLabel,
+        message: msg,
+        at: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+      });
+
+      playAlertSound();
+      if (navigator.vibrate) {
+        navigator.vibrate([180, 90, 180]);
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`Atualização de Serviço — ${plateLabel}`, {
+            body: `Atenção: a matrícula ${plateLabel} recebeu atualizações no serviço.`,
+            tag: `tja-rota-${normalizePlate(plateLabel)}`
+          });
+        } catch (e) {}
+      }
+    }
+
+    function computeRowSignature(row) {
+      return [
+        normalizePlate(row.tratorMat),
+        normalizePlate(row.reboqueMat),
+        row.motorista || '',
+        row.horaCarga || '',
+        row.horaDescarga || '',
+        row.destino || '',
+        row.nota || '',
+        row.url || '',
+        row.journeyId || ''
+      ].join('|');
+    }
+
+    function detectPdfServiceChanges(parsedRows, currentPlateQuery) {
+      const platesToWatch = new Set();
+      const qNorm = normalizePlate(currentPlateQuery);
+      if (qNorm) platesToWatch.add(qNorm);
+
+      parsedRows.forEach(r => {
+        const t = normalizePlate(r.tratorMat);
+        const rb = normalizePlate(r.reboqueMat);
+        if (qNorm && (t.includes(qNorm) || rb.includes(qNorm))) {
+          if (t) platesToWatch.add(t);
+          if (rb) platesToWatch.add(rb);
+        }
+      });
+
+      const updatedRowsSet = new Set();
+      const changedPlates = [];
+
+      platesToWatch.forEach(plateKey => {
+        const currentMatches = parsedRows.filter(r => {
+          const t = normalizePlate(r.tratorMat);
+          const rb = normalizePlate(r.reboqueMat);
+          return t.includes(plateKey) || rb.includes(plateKey);
+        });
+
+        const newSig = currentMatches.map(computeRowSignature).sort().join('||');
+        const prevSig = rotaSnapshots[plateKey];
+
+        if (prevSig && prevSig !== newSig) {
+          changedPlates.push(plateKey);
+          currentMatches.forEach(m => updatedRowsSet.add(m));
+        }
+        rotaSnapshots[plateKey] = newSig;
+      });
+
+      saveRotaSnapshots();
+
+      if (changedPlates.length > 0) {
+        const mainPlate = qNorm || changedPlates[0];
+        const displayPlate = currentPlateQuery.trim().toUpperCase() || mainPlate;
+        triggerPlateUpdateNotification(displayPlate, 'novo plano PDF');
+      }
+
+      return updatedRowsSet;
+    }
+
+    async function simpleHash(text) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = new TextEncoder().encode(text);
+        const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 0;
+      for (let i = 0; i < text.length; i++) {
+        h = ((h << 5) - h) + text.charCodeAt(i);
+        h |= 0;
+      }
+      return String(h);
+    }
+
+    async function checkRemoteSheetsForUpdates(silent = false) {
+      const queryRaw = document.getElementById('searchMatricula').value.trim();
+      const matches = getMatchesForQuery(queryRaw);
+      const urls = Array.from(new Set(matches.map(m => m.url).filter(Boolean)));
+
+      if (urls.length === 0) {
+        if (!silent) showRotaFeedback('Não existem hiperligações associadas à matrícula atual para verificar.', 'error');
+        return;
+      }
+
+      if (!silent) showRotaFeedback('A verificar alterações dentro das folhas dos links...', 'success');
+
+      let anyChanged = false;
+      let unreachableCount = 0;
+      const changedJourneys = [];
+
+      for (const url of urls) {
+        const snapKey = `link:${url}`;
+        const jMatch = url.match(/journeyId=([^&\s]+)/i);
+        const jLabel = jMatch ? jMatch[1] : 'folha';
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) {
+            unreachableCount++;
+            continue;
+          }
+          const buf = await resp.arrayBuffer();
+          const len = buf.byteLength;
+          const headBytes = new Uint8Array(buf.slice(0, 96));
+          const midStart = Math.floor(len / 2);
+          const midBytes = new Uint8Array(buf.slice(midStart, Math.min(len, midStart + 96)));
+          const tailBytes = new Uint8Array(buf.slice(Math.max(0, len - 96), len));
+          const sampleStr = `${len}:${Array.from(headBytes).join(',')}:${Array.from(midBytes).join(',')}:${Array.from(tailBytes).join(',')}`;
+          const newHash = await simpleHash(sampleStr);
+          const prevHash = rotaSnapshots[snapKey];
+
+          if (prevHash && prevHash !== newHash) {
+            anyChanged = true;
+            changedJourneys.push(jLabel);
+          }
+          rotaSnapshots[snapKey] = newHash;
+        } catch (err) {
+          unreachableCount++;
+        }
+      }
+
+      saveRotaSnapshots();
+
+      if (anyChanged) {
+        const plateLabel = queryRaw.toUpperCase() || 'selecionada';
+        const detail = changedJourneys.length > 0 ? `folha ${changedJourneys.join(', ')} alterada` : 'folha alterada';
+        triggerPlateUpdateNotification(plateLabel, detail);
+        if (!silent) clearRotaFeedback();
+      } else if (!silent) {
+        if (unreachableCount === urls.length) {
+          showRotaFeedback('O navegador/servidor bloqueou a leitura direta do link em segundo plano (CORS). Toque em "Abrir Folha" para ver a folha atualizada.', 'error');
+        } else {
+          showRotaFeedback('Folhas verificadas: nenhum alteração detetada dentro dos links.', 'success');
+          setTimeout(clearRotaFeedback, 3000);
+        }
+      }
+    }
+    let rotaPlanos = JSON.parse(localStorage.getItem('tja_rota_planos_v1') || 'null');
+    if (!rotaPlanos) {
+      const legacy = JSON.parse(localStorage.getItem('tja_rota_data') || 'null');
+      rotaPlanos = {
+        frota: legacy || null,
+        contratados: null
+      };
+      localStorage.setItem('tja_rota_planos_v1', JSON.stringify(rotaPlanos));
+    }
+    let activeUploadType = 'frota';
+    let sourceFilter = 'todos';
+    let turnoFilter = 'todos';
+
+    function setSourceFilter(mode) {
+      sourceFilter = mode;
+      document.getElementById('btnSourceTodos').classList.toggle('active', mode === 'todos');
+      document.getElementById('btnSourceFrota').classList.toggle('active', mode === 'frota');
+      document.getElementById('btnSourceContratados').classList.toggle('active', mode === 'contratados');
+      renderRotaResults();
+    }
+
+    function getCombinedRows() {
+      const combined = [];
+      if ((sourceFilter === 'todos' || sourceFilter === 'frota') && rotaPlanos.frota && Array.isArray(rotaPlanos.frota.rows)) {
+        rotaPlanos.frota.rows.forEach(r => combined.push({ ...r, _planoTipo: 'frota', _planoLabel: 'Frota' }));
+      }
+      if ((sourceFilter === 'todos' || sourceFilter === 'contratados') && rotaPlanos.contratados && Array.isArray(rotaPlanos.contratados.rows)) {
+        rotaPlanos.contratados.rows.forEach(r => combined.push({ ...r, _planoTipo: 'contratados', _planoLabel: 'Contratados' }));
+      }
+      return combined;
+    }
+    const savedPlate = localStorage.getItem('tja_default_plate') || '';
+    if (savedPlate) {
+      document.getElementById('searchMatricula').value = savedPlate;
+    }
+
+    const savedAutoOpen = localStorage.getItem('tja_auto_open_links') === 'true';
+    document.getElementById('autoOpenLinksOnMatch').checked = savedAutoOpen;
+
+    function normalizePlate(str) {
+      return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showRotaFeedback(msg, type = 'error') {
+      const box = document.getElementById('rotaFeedback');
+      box.className = 'feedback-box ' + type;
+      box.innerText = msg;
+    }
+
+    function clearRotaFeedback() {
+      const box = document.getElementById('rotaFeedback');
+      box.className = 'feedback-box';
+      box.innerText = '';
+    }
+
+    function triggerRotaPdfUpload(tipo = 'frota') {
+      activeUploadType = (tipo === 'contratados') ? 'contratados' : 'frota';
+      const input = document.getElementById('rotaPdfInput');
+      input.value = '';
+      input.click();
+    }
+
+    function toggleSaveDefaultPlate() {
+      const checked = document.getElementById('saveDefaultPlate').checked;
+      const val = document.getElementById('searchMatricula').value.trim().toUpperCase();
+      if (checked && val) {
+        localStorage.setItem('tja_default_plate', val);
+      } else if (!checked) {
+        localStorage.removeItem('tja_default_plate');
+      }
+    }
+
+    function toggleAutoOpenLinks() {
+      const checked = document.getElementById('autoOpenLinksOnMatch').checked;
+      localStorage.setItem('tja_auto_open_links', checked ? 'true' : 'false');
+    }
+
+    function setTurnoFilter(mode) {
+      turnoFilter = mode;
+      document.getElementById('btnTurnoTodos').classList.toggle('active', mode === 'todos');
+      document.getElementById('btnTurno1').classList.toggle('active', mode === 'm1');
+      document.getElementById('btnTurno2').classList.toggle('active', mode === 'm2');
+      renderRotaResults();
+    }
+
+    function clearOriginalMatricula() {
+      const origInput = document.getElementById('searchMatriculaOriginal');
+      if (!origInput) return;
+      origInput.value = '';
+      onSearchMatriculaInput();
+    }
+
+    function onSearchMatriculaInput() {
+      const input = document.getElementById('searchMatricula');
+      const val = input.value.toUpperCase();
+      if (document.getElementById('saveDefaultPlate').checked) {
+        if (val.trim()) {
+          localStorage.setItem('tja_default_plate', val.trim());
+        } else {
+          localStorage.removeItem('tja_default_plate');
+        }
+      }
+      renderRotaResults();
+    }
+
+    function getMatchesForQuery(queryRaw, origQueryRaw = '') {
+      const queryNorm = normalizePlate(queryRaw);
+      const origNorm = normalizePlate(origQueryRaw || document.getElementById('searchMatriculaOriginal')?.value || '');
+      const rowsPool = getCombinedRows();
+      if ((!queryNorm && !origNorm) || rowsPool.length === 0) return [];
+      return rowsPool.filter(r => {
+        const tNorm = normalizePlate(r.tratorMat);
+        const rNorm = normalizePlate(r.reboqueMat);
+        const tCode = normalizePlate(r.tratorCode);
+        const rCode = normalizePlate(r.reboqueCode);
+        const extraPlates = Array.isArray(r.otherPlates) ? r.otherPlates : [];
+
+        const matchCurrent = queryNorm && (
+          tNorm.includes(queryNorm) ||
+          rNorm.includes(queryNorm) ||
+          tCode === queryNorm ||
+          rCode === queryNorm ||
+          extraPlates.some(p => p.includes(queryNorm))
+        );
+
+        const matchOriginal = origNorm && (
+          tNorm.includes(origNorm) ||
+          rNorm.includes(origNorm) ||
+          extraPlates.some(p => p.includes(origNorm))
+        );
+
+        return Boolean(matchCurrent || matchOriginal);
+      });
+    }
+
+    function groupMatchesByDriver(matches) {
+      const driversOrder = [];
+      const map = new Map();
+
+      function normalizeDriverGroupKey(drvStr) {
+        let s = String(drvStr || '').replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+        const mNum = s.match(/^(\d{2,5})\s+(.+)$/);
+        if (mNum) {
+          const num = mNum[1];
+          let rest = mNum[2].trim();
+          const words = rest.split(' ');
+          if (words.length >= 2 && words.length % 2 === 0) {
+            const half = words.length / 2;
+            if (words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) {
+              rest = words.slice(0, half).join(' ');
+            }
+          }
+          const dupWord = rest.match(/^([A-Za-zÀ-ÿ.'-]+)\s+\1$/i);
+          if (dupWord) rest = dupWord[1];
+          return `NUM:${num}|NAME:${rest.toUpperCase()}`;
+        }
+        const dupWordOnly = s.match(/^([A-Za-zÀ-ÿ.'-]+)\s+\1$/i);
+        if (dupWordOnly) s = dupWordOnly[1];
+        return `NAME:${s.toUpperCase()}`;
+      }
+
+      matches.forEach((m, index) => {
+        const cleanDriver = m.motorista ? m.motorista.replace(/\s+/g, ' ').trim() : '';
+        const normKey = normalizeDriverGroupKey(cleanDriver);
+        const key = normKey ? `DRV:${normKey}` : `SOLO:${index + 1}:${m.horaCarga || ''}:${m.journeyId || ''}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            label: cleanDriver || `Serviço ${index + 1} (sem motorista na linha)`,
+            rows: []
+          });
+          driversOrder.push(key);
+        }
+        map.get(key).rows.push(m);
+      });
+
+      return driversOrder.map((key, idx) => ({
+        driverNumber: idx + 1,
+        driverLabel: map.get(key).label,
+        rows: map.get(key).rows
+      }));
+    }
+
+    function openLinksForMatches(matches) {
+      const uniqueUrls = Array.from(new Set(matches.map(m => m.url).filter(Boolean)));
+      if (uniqueUrls.length === 0) return;
+
+      let opened = 0;
+      let blocked = false;
+      uniqueUrls.forEach(url => {
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        if (win) {
+          opened++;
+        } else {
+          blocked = true;
+        }
+      });
+
+      if (blocked) {
+        showRotaFeedback(
+          `O navegador bloqueou a abertura automática de ${uniqueUrls.length} janela(s). Toque nos botões verdes abaixo para abrir cada folha de rota.`,
+          'error'
+        );
+      } else if (opened > 0) {
+        showRotaFeedback(`${opened} folha(s) de rota aberta(s) automaticamente.`, 'success');
+      }
+    }
+
+    async function handleRotaPdfFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      clearRotaFeedback();
+
+      if (!window.pdfjsLib) {
+        showRotaFeedback('Biblioteca de leitura PDF não carregada. Verifique a ligação à internet.', 'error');
+        return;
+      }
+
+      showRotaFeedback('A ler plano diário e hiperligações...', 'success');
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const parsedRows = [];
+        let planDate = '';
+
+        const plateTratorRe = /\b([A-Z]{2}-\d{2}-[A-Z]{2}|\d{2}-[A-Z]{2}-\d{2}|\d{2}-\d{2}-[A-Z]{2}|[A-Z]{2}-\d{2}-\d{2})\b/;
+        const plateRebRe = /\b([A-Z]{1,2}-\d{4,6})\b/;
+        const timeStrictRe = /^\d{1,2}:\d{2}$/;
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          const annotations = await page.getAnnotations();
+
+          const pageLinks = [];
+          annotations.forEach(ann => {
+            if (ann.subtype === 'Link' && ann.url) {
+              const rect = ann.rect || [0, 0, 0, 0];
+              const yMid = (rect[1] + rect[3]) / 2;
+              const xMin = rect[0];
+              pageLinks.push({ url: ann.url.trim(), y: yMid, x: xMin });
+            }
+          });
+
+          const items = textContent.items
+            .map(it => {
+              const x0 = it.transform[4];
+              const y0 = it.transform[5];
+              const w = it.width || 0;
+              const h = it.height || 5;
+              return {
+                str: (it.str || '').trim(),
+                x0,
+                x1: x0 + w,
+                x: x0 + (w / 2),
+                y0,
+                y1: y0 + h,
+                y: y0 + (h / 2)
+              };
+            })
+            .filter(it => it.str.length > 0);
+
+          items.forEach(it => {
+            if (!planDate) {
+              const dm = it.str.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
+              if (dm) planDate = dm[1];
+            }
+          });
+
+          // Detetar cabeçalho da tabela e coordenadas X de cada coluna (funciona tanto para Frota como Contratados)
+          let headerY = null;
+          for (const it of items) {
+            if (/\bMOTORISTA\b/i.test(it.str)) {
+              headerY = it.y;
+              break;
+            }
+          }
+
+          const headerItems = headerY !== null
+            ? items.filter(it => Math.abs(it.y - headerY) <= 7.0)
+            : [];
+
+          function findCol(regex) {
+            for (const it of headerItems) {
+              if (regex.test(it.str)) {
+                return { x0: it.x0, x1: it.x1, x: it.x };
+              }
+            }
+            return null;
+          }
+
+          const cNrMot = findCol(/Nr\.?\s*MOT|Coluna2/i);
+          const cMot = findCol(/\bMOTORISTA\b/i);
+          const cTrCode = findCol(/N[º°]\s*Trator/i);
+          let cTrMat = findCol(/Mat\.?\s*Trator/i);
+          const cRebCode = findCol(/\bReboque\b/i);
+          const cRebMat = findCol(/Mat\.?\s*Reb/i);
+          let cHoraCarga = findCol(/\bCARGA\b/i);
+          const cHoraDesc = findCol(/\bDESCARG/i);
+          const cLoja = findCol(/N[º°]\s*LOJA/i);
+          const cLocalidade = findCol(/LOCALIDADE/i);
+          const cNota = findCol(/^NOTA:$/i);
+          const cNota4 = findCol(/^NOTA:4|DESCARGA/i);
+
+          if (cTrCode && !cTrMat) {
+            cTrMat = cTrCode;
+          }
+          if (cHoraCarga && cHoraDesc && Math.abs(cHoraCarga.x - cHoraDesc.x) < 5) {
+            cHoraCarga = { x0: cHoraDesc.x0 - 13, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 10 };
+          }
+          if (!cHoraCarga && cHoraDesc) {
+            cHoraCarga = { x0: cHoraDesc.x0 - 13, x1: cHoraDesc.x0 - 1, x: cHoraDesc.x - 10 };
+          }
+
+          // Agrupar itens abaixo do cabeçalho por linha horizontal exata (tolerância 2.1 pt)
+          const bodyItems = items
+            .filter(it => headerY === null || it.y < headerY - 3.5)
+            .sort((a, b) => (b.y - a.y) || (a.x0 - b.x0));
+
+          const tableRows = [];
+          bodyItems.forEach(it => {
+            let row = tableRows.find(r => Math.abs(r.y - it.y) <= 2.1);
+            if (!row) {
+              row = { y: it.y, items: [] };
+              tableRows.push(row);
+            }
+            row.items.push(it);
+          });
+
+          tableRows.forEach(r => {
+            r.items.sort((a, b) => a.x0 - b.x0);
+            r.text = r.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+          });
+
+          const rawServices = [];
+
+          tableRows.forEach((r, rIdx) => {
+            if (/\*{5,}/.test(r.text)) return;
+
+            let horaCarga = '';
+            let horaDescarga = '';
+
+            if (cHoraCarga && cHoraDesc) {
+              r.items.forEach(it => {
+                if (timeStrictRe.test(it.str)) {
+                  if (Math.abs(it.x - cHoraCarga.x) <= 7.5) {
+                    horaCarga = it.str;
+                  } else if (Math.abs(it.x - cHoraDesc.x) <= 7.5) {
+                    horaDescarga = it.str;
+                  }
+                }
+              });
+            }
+
+            if (!horaCarga || !horaDescarga) {
+              const timesInRow = r.items.filter(it => timeStrictRe.test(it.str)).map(it => it.str);
+              const hasVeh = plateTratorRe.test(r.text) || plateRebRe.test(r.text) || /\bTRA\d+\b/i.test(r.text);
+              if (timesInRow.length >= 2 && hasVeh) {
+                horaCarga = horaCarga || timesInRow[0];
+                horaDescarga = horaDescarga || timesInRow[1];
+              }
+            }
+
+            if (!horaCarga || !horaDescarga) return;
+
+            let nrMot = '';
+            const motParts = [];
+            let tratorCode = '';
+            let tratorMat = '';
+            let reboqueCode = '';
+            let reboqueMat = '';
+            let lojaNum = '';
+            const localidadeParts = [];
+            const notaParts = [];
+
+            r.items.forEach(it => {
+              const s = it.str;
+              const x = it.x;
+              if (/https?:\/\/|technical\/public-transport|document\/v1|documents\/by/i.test(s)) return;
+
+              if (cNrMot && Math.abs(x - cNrMot.x) <= 8.5) {
+                if (/^\d{1,5}$/.test(s)) nrMot = s;
+              } else if (cMot && (cMot.x0 - 8) <= x && x <= (cTrCode ? cTrCode.x0 - 2 : cMot.x1 + 14)) {
+                motParts.push(s);
+              } else if (cTrCode && (cTrCode.x0 - 3) <= x && x <= (cRebCode ? cRebCode.x0 - 2 : cTrCode.x1 + 16)) {
+                const mTr = s.match(plateTratorRe);
+                if (mTr) tratorMat = mTr[1].toUpperCase();
+                const mTc = s.match(/\b(TRA\d+)\b/i);
+                if (mTc) tratorCode = mTc[1].toUpperCase();
+              } else if (cRebCode && (cRebCode.x0 - 3) <= x && x <= (cHoraCarga ? cHoraCarga.x0 - 2 : cRebCode.x1 + 16)) {
+                const mRb = s.match(plateRebRe);
+                if (mRb) reboqueMat = mRb[1].toUpperCase();
+                const mRc = s.match(/\b(REB\d+)\b/i);
+                if (mRc) reboqueCode = mRc[1].toUpperCase();
+              } else if (cLoja && Math.abs(x - cLoja.x) <= 7.5) {
+                if (/^\d{2,5}$/.test(s)) lojaNum = s;
+              } else if (cLocalidade && (cLocalidade.x0 - 6) <= x && x <= (cNota ? cNota.x0 - 3 : cLocalidade.x1 + 18)) {
+                localidadeParts.push(s);
+              } else if (cNota && x >= (cNota.x0 - 6) && (!cNota4 || x < cNota4.x0 - 3)) {
+                notaParts.push(s);
+              }
+            });
+
+            if (!tratorMat) {
+              const m = r.text.match(plateTratorRe);
+              if (m) tratorMat = m[1].toUpperCase();
+            }
+            if (!reboqueMat) {
+              const m = r.text.match(plateRebRe);
+              if (m) reboqueMat = m[1].toUpperCase();
+            }
+            if (!tratorCode) {
+              const m = r.text.match(/\b(TRA\d+)\b/i);
+              if (m) tratorCode = m[1].toUpperCase();
+            }
+            if (!reboqueCode) {
+              const m = r.text.match(/\b(REB\d+)\b/i);
+              if (m) reboqueCode = m[1].toUpperCase();
+            }
+
+            const motoristaFull = [nrMot, ...motParts].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+            const destinoFull = [lojaNum, ...localidadeParts].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+
+            rawServices.push({
+              rIdx,
+              y: r.y,
+              tratorCode,
+              tratorMat,
+              reboqueCode,
+              reboqueMat,
+              motorista: motoristaFull,
+              horaCarga,
+              horaDescarga,
+              destino: destinoFull || 'Serviço / Loja',
+              notaParts,
+              url: '',
+              journeyId: ''
+            });
+          });
+
+          // Associar notas multi-linha, nomes partidos em 2 linhas e o link exato daquela linha de serviço
+          rawServices.forEach((srv, idx) => {
+            const yPrev = idx > 0 ? rawServices[idx - 1].y : (headerY !== null ? headerY : srv.y + 20);
+            const yNext = (idx + 1 < rawServices.length) ? rawServices[idx + 1].y : 0;
+            const yTop = (srv.y + yPrev) / 2;
+            const yBot = (srv.y + yNext) / 2;
+
+            tableRows.forEach(r => {
+              if (Math.abs(r.y - srv.y) <= 2.1) return;
+              if (r.y > yBot && r.y < yTop) {
+                r.items.forEach(it => {
+                  const s = it.str;
+                  const x = it.x;
+                  if (/https?:\/\/|technical\/public-transport|document\/v1|documents\/by|\*{5,}/i.test(s)) return;
+                  if (cMot && (cMot.x0 - 8) <= x && x <= (cTrCode ? cTrCode.x0 - 2 : cMot.x1 + 14)) {
+                    if (!/^\d{2}\/[a-zç]{3}$/i.test(s)) {
+                      srv.motorista = (srv.motorista + ' ' + s).replace(/\s+/g, ' ').trim();
+                    }
+                  } else if (cNota && x >= (cNota.x0 - 6) && (!cNota4 || x < cNota4.x0 - 3)) {
+                    srv.notaParts.push(s);
+                  }
+                });
+              }
+            });
+
+            const candLinks = pageLinks.filter(lk => lk.y >= yBot && lk.y <= yTop);
+            if (candLinks.length > 0) {
+              candLinks.sort((a, b) => Math.abs(a.y - srv.y) - Math.abs(b.y - srv.y));
+              srv.url = candLinks[0].url;
+            }
+
+            let journeyId = '';
+            if (srv.url) {
+              const jm = srv.url.match(/journeyId=([^&\s]+)/i);
+              if (jm) journeyId = jm[1];
+            }
+
+            parsedRows.push({
+              tratorCode: srv.tratorCode,
+              tratorMat: srv.tratorMat,
+              reboqueCode: srv.reboqueCode,
+              reboqueMat: srv.reboqueMat,
+              motorista: srv.motorista,
+              horaCarga: srv.horaCarga,
+              horaDescarga: srv.horaDescarga,
+              destino: srv.destino,
+              nota: srv.notaParts.join(' | '),
+              url: srv.url,
+              journeyId,
+              otherPlates: [],
+              hasPlateMismatchHint: false
+            });
+          });
+        }
+
+        const updatedRowsSet = detectPdfServiceChanges(parsedRows, document.getElementById('searchMatricula').value);
+        parsedRows.forEach(r => {
+          r.updatedRecently = updatedRowsSet.has(r);
+        });
+
+        rotaPlanos[activeUploadType] = {
+          tipo: activeUploadType,
+          fileName: file.name,
+          planDate: planDate || new Date().toLocaleDateString('pt-PT'),
+          loadedAt: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+          rows: parsedRows
+        };
+        localStorage.setItem('tja_rota_planos_v1', JSON.stringify(rotaPlanos));
+        clearRotaFeedback();
+        renderRotaResults();
+
+        if (document.getElementById('autoOpenLinksOnMatch').checked) {
+          const queryRaw = document.getElementById('searchMatricula').value.trim();
+          const currentMatches = getMatchesForQuery(queryRaw);
+          if (currentMatches.length > 0) {
+            openLinksForMatches(currentMatches);
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        showRotaFeedback('Erro ao processar o PDF. Confirme que é o ficheiro de frota diário.', 'error');
+      }
+    }
+
+    function openDriverGroupLinks(groupIdx) {
+      const groups = window.__tjaLastRotaGroups || [];
+      const grp = groups[groupIdx];
+      if (!grp || !Array.isArray(grp.rows)) return;
+      openLinksForMatches(grp.rows);
+    }
+
+    function copyRotaLink(url) {
+      if (!url) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          showRotaFeedback('Link da folha de rota copiado!', 'success');
+          setTimeout(clearRotaFeedback, 2500);
+        });
+      }
+    }
+
+    function renderRotaResults() {
+      const statusFrota = document.getElementById('rotaFileStatusFrota');
+      const badgeFrota = document.getElementById('rotaBadgeFrota');
+      const statusContr = document.getElementById('rotaFileStatusContratados');
+      const badgeContr = document.getElementById('rotaBadgeContratados');
+      const turnosBar = document.getElementById('rotaTurnosBar');
+      const container = document.getElementById('rotaResultsContainer');
+      const queryRaw = document.getElementById('searchMatricula').value.trim();
+      const queryNorm = normalizePlate(queryRaw);
+
+      if (rotaPlanos.frota && Array.isArray(rotaPlanos.frota.rows)) {
+        statusFrota.innerHTML = `<strong>🚚 Frota:</strong> ${escapeHtml(rotaPlanos.frota.fileName)} (${escapeHtml(rotaPlanos.frota.loadedAt)})`;
+        badgeFrota.style.display = 'inline-block';
+        badgeFrota.innerText = `📅 ${rotaPlanos.frota.planDate} · ${rotaPlanos.frota.rows.length}`;
+      } else {
+        statusFrota.innerHTML = '<strong>🚚 Frota:</strong> Nenhum PDF carregado.';
+        badgeFrota.style.display = 'none';
+      }
+
+      if (rotaPlanos.contratados && Array.isArray(rotaPlanos.contratados.rows)) {
+        statusContr.innerHTML = `<strong>🤝 Contratados:</strong> ${escapeHtml(rotaPlanos.contratados.fileName)} (${escapeHtml(rotaPlanos.contratados.loadedAt)})`;
+        badgeContr.style.display = 'inline-block';
+        badgeContr.innerText = `📅 ${rotaPlanos.contratados.planDate} · ${rotaPlanos.contratados.rows.length}`;
+      } else {
+        statusContr.innerHTML = '<strong>🤝 Contratados:</strong> Nenhum PDF carregado.';
+        badgeContr.style.display = 'none';
+      }
+
+      const combinedPool = getCombinedRows();
+      if (combinedPool.length === 0) {
+        turnosBar.style.display = 'none';
+        container.innerHTML = '';
+        return;
+      }
+
+      if (!queryNorm) {
+        turnosBar.style.display = 'none';
+        container.innerHTML = `<div style="font-size:0.85rem; opacity:0.8; padding:6px 2px;">Introduza a matrícula do trator ou reboque acima (ex.: BL-35-HL) para ver os serviços do Motorista 1 e Motorista 2.</div>`;
+        return;
+      }
+
+      const matches = getMatchesForQuery(queryRaw);
+
+      if (matches.length === 0) {
+        turnosBar.style.display = 'none';
+        container.innerHTML = `<div style="font-size:0.86rem; color:var(--danger); font-weight:bold; padding:6px 2px;">Nenhum serviço encontrado para "${escapeHtml(queryRaw.toUpperCase())}" neste plano.</div>`;
+        return;
+      }
+
+      const groups = groupMatchesByDriver(matches);
+      turnosBar.style.display = groups.length > 1 ? 'flex' : 'none';
+
+      const visibleGroups = groups.filter(g => {
+        if (turnoFilter === 'm1') return g.driverNumber === 1;
+        if (turnoFilter === 'm2') return g.driverNumber === 2;
+        return true;
+      });
+
+      window.__tjaLastRotaGroups = visibleGroups;
+      container.innerHTML = visibleGroups.map(group => {
+        const groupUrls = Array.from(new Set(group.rows.map(r => r.url).filter(Boolean)));
+        const openAllButtonHtml = groupUrls.length > 0
+          ? `<button type="button" class="rota-copy-btn" onclick="openDriverGroupLinks(${group.driverNumber - 1})">🚀 Abrir ${groupUrls.length} Folha(s)</button>`
+          : '';
+
+        const cardsHtml = group.rows.map(m => {
+          const hasLink = Boolean(m.url);
+          const linkLabel = m.journeyId
+            ? `📄 Abrir Folha (${escapeHtml(m.journeyId)})`
+            : '📄 Abrir Folha de Rota';
+
+          const updatedBadge = m.updatedRecently ? `<span class="tag tag-updated">🔄 Atualizado</span>` : '';
+          const planoBadge = m._planoLabel ? `<span class="tag">${escapeHtml(m._planoLabel)}</span>` : '';
+          return `
+            <div class="rota-item" style="${m.updatedRecently ? 'border-left-color: var(--warning-border);' : ''}">
+              <div class="rota-item-header">
+                <span class="rota-time">🕒 Carga ${escapeHtml(m.horaCarga)} → Descarga ${escapeHtml(m.horaDescarga)}</span>
+                <span>
+                  ${planoBadge}
+                  ${updatedBadge}
+                  <span class="tag">${escapeHtml(m.tratorMat)}</span>
+                  <span class="tag">${escapeHtml(m.reboqueMat)}</span>
+                </span>
+              </div>
+              <div class="rota-dest">${escapeHtml(m.destino)}</div>
+              <div class="rota-sub">
+                ${m.motorista ? `<strong>Motorista:</strong> ${escapeHtml(m.motorista)}<br>` : ''}
+                ${m.tratorCode || m.reboqueCode ? `<strong>Frota:</strong> ${escapeHtml(m.tratorCode)} / ${escapeHtml(m.reboqueCode)}` : ''}
+              </div>
+              ${(m.hasPlateMismatchHint || (document.getElementById('searchMatriculaOriginal')?.value.trim())) ? `<div class="rota-note">🔄 Atenção: se a viatura foi trocada, a folha dentro do link pode manter a matrícula original do serviço. Confirme a matrícula na folha ao abrir.</div>` : ''}
+              ${m.nota ? `<div class="rota-note">⚠️ ${escapeHtml(m.nota)}</div>` : ''}
+              <div class="rota-actions">
+                <a class="rota-link-btn ${hasLink ? '' : 'disabled'}" href="${hasLink ? escapeHtml(m.url) : '#'}" target="_blank" rel="noopener noreferrer">
+                  ${hasLink ? linkLabel : 'Sem hiperligação nesta linha'}
+                </a>
+                ${hasLink ? `<button type="button" class="rota-copy-btn" onclick="copyRotaLink('${escapeHtml(m.url)}')">Copiar Link</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="driver-group">
+            <div class="driver-group-title">
+              <span>👤 Motorista ${group.driverNumber}: ${escapeHtml(group.driverLabel)} (${group.rows.length} serviço(s))</span>
+              ${openAllButtonHtml}
+            </div>
+            <div class="rota-list">${cardsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderRotaResults();
+    renderRotaUpdateAlertBanner();
+    setTimeout(() => { checkRemoteSheetsForUpdates(true); }, 1200);
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        checkRemoteSheetsForUpdates(true);
+      }
+    }, 90000);
+
+    /* ================= CONFIGURAÇÃO & AGENDA / CALCULADORA ================= */
+    let config = JSON.parse(localStorage.getItem('tja_config')) || {
+      base: 1014.02,
+      cl59: 20.28,
+      cl61: 496.46,
+      diuturnidades: 0.00,
+      taxaIrs: 3.70,
+      premioTrimestralValor: 0.00,
+      premioAtivo: false
+    };
+
+    document.getElementById('cfgBase').value = config.base;
+    document.getElementById('cfgCl59').value = config.cl59;
+    document.getElementById('cfgCl61').value = config.cl61;
+    document.getElementById('cfgDiuturnidades').value = config.diuturnidades;
+    document.getElementById('cfgTaxaIrs').value = config.taxaIrs || 3.70;
+    document.getElementById('premioTrimestral').value = config.premioTrimestralValor || 0;
+    document.getElementById('enablePremio').checked = config.premioAtivo || false;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    document.getElementById('filterMonth').value = `${year}-${month}`;
+    document.getElementById('date').valueAsDate = now;
+
+    function showFeedback(message, type = 'error') {
+      const box = document.getElementById('formFeedback');
+      box.className = 'feedback-box ' + type;
+      box.innerText = message;
+    }
+
+    function clearFeedback() {
+      const box = document.getElementById('formFeedback');
+      box.className = 'feedback-box';
+      box.innerText = '';
+    }
+
+    function toggleFormFields() {
+      const type = document.getElementById('nightType').value;
+      const isWork = (type === 'diurna' || type === 'noturna');
+      
+      document.getElementById('groupHours').style.display = isWork ? 'block' : 'none';
+      document.getElementById('groupExtraFields').style.display = isWork ? 'flex' : 'none';
+      document.getElementById('groupCarga').style.display = isWork ? 'flex' : 'none';
+    }
+
+    function updateBaseConfig() {
+      config.base = parseFloat(document.getElementById('cfgBase').value) || 0;
+      config.cl59 = parseFloat(document.getElementById('cfgCl59').value) || 0;
+      config.cl61 = parseFloat(document.getElementById('cfgCl61').value) || 0;
+      config.diuturnidades = parseFloat(document.getElementById('cfgDiuturnidades').value) || 0;
+      config.taxaIrs = parseFloat(document.getElementById('cfgTaxaIrs').value) || 0;
+      
+      localStorage.setItem('tja_config', JSON.stringify(config));
+      renderApp();
+    }
+
+    function togglePremioInput() {
+      const isChecked = document.getElementById('enablePremio').checked;
+      document.getElementById('premioTrimestral').disabled = !isChecked;
+      config.premioAtivo = isChecked;
+      localStorage.setItem('tja_config', JSON.stringify(config));
+      renderApp();
+    }
+
+    function savePremioValue() {
+      config.premioTrimestralValor = parseFloat(document.getElementById('premioTrimestral').value) || 0;
+      localStorage.setItem('tja_config', JSON.stringify(config));
+      renderApp();
+    }
+
+    function getMealValue(hours, isNight) {
+      if (hours < 6) return 10.00;
+      if (hours < 7) return isNight ? 14.05 : 13.05;
+      if (hours < 8) return isNight ? 16.00 : 14.50;
+      if (hours < 9) return isNight ? 17.50 : 15.50;
+      if (hours < 10) return isNight ? 19.50 : 17.00;
+      if (hours < 11) return isNight ? 21.50 : 18.50;
+      if (hours < 12) return isNight ? 22.50 : 19.50;
+      if (hours < 13) return isNight ? 24.00 : 20.50;
+      if (hours < 14) return isNight ? 26.00 : 22.25;
+      return isNight ? 27.00 : 23.50;
+    }
+
+    function getCycleDates(selectedMonthStr) {
+      const [y, m] = selectedMonthStr.split('-').map(Number);
+      const endDate = new Date(y, m - 1, 20);
+      
+      let startYear = y;
+      let startMonth = m - 2;
+      if (startMonth < 0) {
+        startMonth = 11;
+        startYear = y - 1;
+      }
+      const startDate = new Date(startYear, startMonth, 21);
+      
+      return { startDate, endDate };
+    }
+
+    function getTargetMonthForDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const day = d.getDate();
+      let m = d.getMonth() + 1;
+      let y = d.getFullYear();
+
+      if (day > 20) {
+        m++;
+        if (m > 12) {
+          m = 1;
+          y++;
+        }
+      }
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function formatDatePt(dateStr) {
+      if (!dateStr) return '--';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getEntryTypeLabel(type) {
+      switch (type) {
+        case 'noturna': return 'Trabalho Noturno 🌙';
+        case 'folga': return 'Folga 🟢';
+        case 'ferias': return 'Férias 🏖️';
+        case 'falta_justificada': return 'Falta Justificada ⚠️';
+        case 'falta_injustificada': return 'Falta Injustificada ❌';
+        default: return 'Trabalho Diurno ☀️';
+      }
+    }
+
+    function getPernoitaLabel(pernoita) {
+      switch (pernoita) {
+        case 'nacional': return 'Pernoita Nacional (31,00 €)';
+        case 'iberico': return 'Pernoita Ibérico (32,00 €)';
+        case 'internacional': return 'Pernoita Internacional (44,00 €)';
+        default: return 'Sem Pernoita';
+      }
+    }
+
+    function getSpecialDayLabel(specialDay) {
+      switch (specialDay) {
+        case 'sabado': return 'Sábado';
+        case 'domingo': return 'Domingo / Feriado';
+        default: return 'Dia Normal Útil';
+      }
+    }
+
+    let logs = JSON.parse(localStorage.getItem('tja_logs') || '[]');
+    let pendingConfirmAction = null;
+
+    function openConfirmModal(title, message, detailHtml, onConfirm) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalMessage').innerText = message;
+      document.getElementById('modalDetail').innerHTML = detailHtml;
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      pendingConfirmAction = null;
+    }
+
+    document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+      const action = pendingConfirmAction;
+      closeConfirmModal();
+      if (typeof action === 'function') action();
     });
-  }
-</script>
+
+    function startEditEntry(id) {
+      const entry = logs.find(item => item.id === id);
+      if (!entry) return;
+
+      clearFeedback();
+      document.getElementById('editingId').value = String(entry.id);
+      document.getElementById('date').value = entry.date;
+      document.getElementById('nightType').value = entry.nightType || 'diurna';
+      toggleFormFields();
+
+      const isWork = (entry.nightType === 'diurna' || entry.nightType === 'noturna');
+      document.getElementById('hours').value = isWork ? (entry.hours || 0) : 10;
+      document.getElementById('pernoita').value = isWork ? (entry.pernoita || 'nenhuma') : 'nenhuma';
+      document.getElementById('specialDay').value = isWork ? (entry.specialDay || 'normal') : 'normal';
+      document.getElementById('temCargaDescarga').checked = isWork ? Boolean(entry.temCargaDescarga) : false;
+
+      document.getElementById('entryCard').classList.add('editing-mode');
+      document.getElementById('formCardTitle').innerText = '✏️ Editar Registo Diário';
+      document.getElementById('editingDateLabel').innerText = formatDatePt(entry.date);
+      document.getElementById('editBanner').classList.add('active');
+      document.getElementById('submitEntryBtn').innerText = 'Guardar Alterações';
+      document.getElementById('cancelEditBtn').style.display = 'block';
+
+      document.getElementById('entryCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cancelEditing() {
+      clearFeedback();
+      document.getElementById('editingId').value = '';
+      document.getElementById('entryCard').classList.remove('editing-mode');
+      document.getElementById('formCardTitle').innerText = '➕ Registo Diário de Serviço';
+      document.getElementById('editBanner').classList.remove('active');
+      document.getElementById('submitEntryBtn').innerText = 'Guardar Dia na Agenda';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+
+      document.getElementById('entryForm').reset();
+      document.getElementById('date').valueAsDate = new Date();
+      document.getElementById('nightType').value = 'diurna';
+      document.getElementById('hours').value = 10;
+      toggleFormFields();
+      document.getElementById('temCargaDescarga').checked = true;
+    }
+
+    document.getElementById('entryForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      clearFeedback();
+
+      const editingIdRaw = document.getElementById('editingId').value;
+      const editingId = editingIdRaw ? Number(editingIdRaw) : null;
+      const entryDate = document.getElementById('date').value;
+
+      if (!entryDate) {
+        showFeedback('Selecione uma data válida.', 'error');
+        return;
+      }
+
+      const targetCycleMonth = getTargetMonthForDate(entryDate);
+      const duplicateInCycle = logs.find(item => {
+        if (editingId !== null && item.id === editingId) return false;
+        return item.date === entryDate && getTargetMonthForDate(item.date) === targetCycleMonth;
+      });
+
+      if (duplicateInCycle) {
+        showFeedback(
+          `Já existe um registo para o dia ${formatDatePt(entryDate)} neste mês de processamento (${targetCycleMonth}). Edite ou elimine o registo existente em vez de sobrepor.`,
+          'error'
+        );
+        return;
+      }
+
+      const type = document.getElementById('nightType').value;
+      const isWork = (type === 'diurna' || type === 'noturna');
+
+      const entryData = {
+        date: entryDate,
+        nightType: type,
+        hours: isWork ? parseFloat(document.getElementById('hours').value) || 0 : 0,
+        pernoita: isWork ? document.getElementById('pernoita').value : 'nenhuma',
+        specialDay: isWork ? document.getElementById('specialDay').value : 'normal',
+        temCargaDescarga: isWork ? document.getElementById('temCargaDescarga').checked : false
+      };
+
+      if (editingId !== null) {
+        logs = logs.map(item => item.id === editingId ? { ...item, ...entryData } : item);
+        localStorage.setItem('tja_logs', JSON.stringify(logs));
+        document.getElementById('filterMonth').value = targetCycleMonth;
+        cancelEditing();
+        showFeedback(`Registo de ${formatDatePt(entryDate)} atualizado com sucesso.`, 'success');
+        renderApp();
+      } else {
+        const newEntry = {
+          id: Date.now(),
+          ...entryData
+        };
+        logs.push(newEntry);
+        localStorage.setItem('tja_logs', JSON.stringify(logs));
+        document.getElementById('filterMonth').value = targetCycleMonth;
+        cancelEditing();
+        showFeedback(`Dia ${formatDatePt(entryDate)} guardado na agenda.`, 'success');
+        renderApp();
+      }
+    });
+
+    function askDeleteEntry(id) {
+      const entry = logs.find(item => item.id === id);
+      if (!entry) return;
+
+      const isWork = (entry.nightType === 'diurna' || entry.nightType === 'noturna');
+      const detailLines = [
+        `<strong>Data:</strong> ${formatDatePt(entry.date)}`,
+        `<strong>Tipo:</strong> ${getEntryTypeLabel(entry.nightType)}`
+      ];
+      if (isWork) {
+        detailLines.push(`<strong>Jornada:</strong> ${entry.hours}h`);
+        detailLines.push(`<strong>Dia:</strong> ${getSpecialDayLabel(entry.specialDay)}`);
+        detailLines.push(`<strong>Pernoita:</strong> ${getPernoitaLabel(entry.pernoita)}`);
+        detailLines.push(`<strong>Carga/Descarga:</strong> ${entry.temCargaDescarga ? 'Sim (3,25 €)' : 'Não'}`);
+      }
+
+      openConfirmModal(
+        '⚠️ Eliminar Registo Diário?',
+        'Esta ação vai remover este dia do histórico e recalcular a estimativa mensal.',
+        detailLines.join('<br>'),
+        () => {
+          logs = logs.filter(item => item.id !== id);
+          localStorage.setItem('tja_logs', JSON.stringify(logs));
+          if (Number(document.getElementById('editingId').value) === id) {
+            cancelEditing();
+          }
+          renderApp();
+        }
+      );
+    }
+
+    function askClearCycleLogs() {
+      const selectedMonth = document.getElementById('filterMonth').value;
+      const { startDate, endDate } = getCycleDates(selectedMonth);
+
+      const inCycleCount = logs.filter(log => {
+        const d = new Date(log.date + 'T00:00:00');
+        return d >= startDate && d <= endDate;
+      }).length;
+
+      if (inCycleCount === 0) {
+        alert('Não existem registos neste ciclo para eliminar.');
+        return;
+      }
+
+      openConfirmModal(
+        '⚠️ Limpar Histórico do Ciclo?',
+        'Vai apagar todos os registos pertencentes a este ciclo de processamento:',
+        `<strong>Período:</strong> ${startDate.toLocaleDateString('pt-PT')} a ${endDate.toLocaleDateString('pt-PT')}<br><strong>Total de registos a apagar:</strong> ${inCycleCount}`,
+        () => {
+          logs = logs.filter(log => {
+            const d = new Date(log.date + 'T00:00:00');
+            return d < startDate || d > endDate;
+          });
+          localStorage.setItem('tja_logs', JSON.stringify(logs));
+          renderApp();
+        }
+      );
+    }
+
+    function downloadMonthHistory() {
+      const selectedMonth = document.getElementById('filterMonth').value;
+      const { startDate, endDate } = getCycleDates(selectedMonth);
+
+      const monthLogs = logs.filter(log => {
+        const d = new Date(log.date + 'T00:00:00');
+        return d >= startDate && d <= endDate;
+      });
+
+      const payload = {
+        app: 'Agenda do Motorista - TJA',
+        cycleMonth: selectedMonth,
+        cycleStart: startDate.toISOString().slice(0, 10),
+        cycleEnd: endDate.toISOString().slice(0, 10),
+        exportedAt: new Date().toISOString(),
+        logs: monthLogs
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `historico-tja-${selectedMonth}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerUploadMonthHistory() {
+      const input = document.getElementById('uploadMonthFile');
+      input.value = '';
+      input.click();
+    }
+
+    function handleUploadMonthHistory(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const incomingLogs = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.logs) ? parsed.logs : null);
+
+          if (!incomingLogs) {
+            alert('Ficheiro inválido.');
+            return;
+          }
+
+          const targetMonth = (parsed && parsed.cycleMonth) || document.getElementById('filterMonth').value;
+          const { startDate, endDate } = getCycleDates(targetMonth);
+
+          const validIncoming = incomingLogs
+            .filter(item => item && typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+            .map((item, idx) => ({
+              id: typeof item.id === 'number' ? item.id : (Date.now() + idx),
+              date: item.date,
+              nightType: item.nightType || 'diurna',
+              hours: Number(item.hours) || 0,
+              pernoita: item.pernoita || 'nenhuma',
+              specialDay: item.specialDay || 'normal',
+              temCargaDescarga: Boolean(item.temCargaDescarga)
+            }));
+
+          const otherLogs = logs.filter(log => {
+            const d = new Date(log.date + 'T00:00:00');
+            return d < startDate || d > endDate;
+          });
+
+          const byDate = new Map();
+          validIncoming.forEach(item => {
+            byDate.set(item.date, item);
+          });
+
+          logs = otherLogs.concat(Array.from(byDate.values()));
+          localStorage.setItem('tja_logs', JSON.stringify(logs));
+          document.getElementById('filterMonth').value = targetMonth;
+          renderApp();
+          alert(`Histórico de ${targetMonth} carregado (${byDate.size} registo(s)).`);
+        } catch (err) {
+          alert('Não foi possível ler o ficheiro JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderApp() {
+      const selectedMonth = document.getElementById('filterMonth').value;
+      const [yStr, mStr] = selectedMonth.split('-');
+      const monthNum = parseInt(mStr, 10);
+
+      const { startDate, endDate } = getCycleDates(selectedMonth);
+
+      document.getElementById('cycleDatesInfo').innerText = 
+        `📅 Ciclo de variáveis: ${startDate.toLocaleDateString('pt-PT')} a ${endDate.toLocaleDateString('pt-PT')}`;
+
+      const isQuarterlyMonth = [1, 4, 7, 10].includes(monthNum);
+      const enablePremioCheckbox = document.getElementById('enablePremio');
+      const premioInput = document.getElementById('premioTrimestral');
+      const badgeTrimestral = document.getElementById('badgeTrimestral');
+
+      if (isQuarterlyMonth) {
+        enablePremioCheckbox.disabled = false;
+        premioInput.disabled = !enablePremioCheckbox.checked;
+        badgeTrimestral.innerText = " (Mês de Pagamento 💰)";
+      } else {
+        enablePremioCheckbox.disabled = true;
+        enablePremioCheckbox.checked = false;
+        premioInput.disabled = true;
+        badgeTrimestral.innerText = " (Não aplicável este mês)";
+      }
+
+      const tbody = document.getElementById('logsTable');
+      tbody.innerHTML = '';
+
+      let totalIsento = 0;
+      let totalVariávelTributável = 0;
+      let faltasInjustificadasCount = 0;
+
+      const cycleLogs = logs.filter(log => {
+        const d = new Date(log.date + 'T00:00:00');
+        return d >= startDate && d <= endDate;
+      });
+
+      cycleLogs.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      cycleLogs.forEach(log => {
+        const typeLabel = getEntryTypeLabel(log.nightType);
+        const isWork = (log.nightType === 'diurna' || log.nightType === 'noturna');
+        const badges = [];
+
+        if (log.nightType === 'falta_injustificada') {
+          faltasInjustificadasCount++;
+          badges.push(`<span class="tag tag-alert">Desconta 1/30 Base</span>`);
+        } else if (log.nightType === 'folga') {
+          badges.push(`<span class="tag">Dia de Folga</span>`);
+        } else if (log.nightType === 'ferias') {
+          badges.push(`<span class="tag">Férias</span>`);
+        } else if (log.nightType === 'falta_justificada') {
+          badges.push(`<span class="tag">Falta Justificada</span>`);
+        }
+
+        if (isWork) {
+          let isNight = log.nightType === 'noturna';
+
+          if (log.specialDay === 'sabado') {
+            totalIsento += 15.00;
+            totalVariávelTributável += 68.95;
+            badges.push(`<span class="tag tag-special">Sábado</span>`);
+          } else if (log.specialDay === 'domingo') {
+            totalIsento += 20.00;
+            totalVariávelTributável += (68.95 + 34.47);
+            badges.push(`<span class="tag tag-special">Domingo / Feriado</span>`);
+          } else {
+            totalIsento += getMealValue(log.hours, isNight);
+            badges.push(`<span class="tag">Dia Útil</span>`);
+          }
+
+          if (isNight) {
+            totalVariávelTributável += (log.hours * 2.50);
+            badges.push(`<span class="tag">Noturno (${log.hours}h)</span>`);
+          } else {
+            badges.push(`<span class="tag">Diurno</span>`);
+          }
+
+          if (log.pernoita === 'nacional') {
+            totalIsento += 31.00;
+            badges.push(`<span class="tag tag-special">Pernoita Nacional</span>`);
+          } else if (log.pernoita === 'iberico') {
+            totalIsento += 32.00;
+            badges.push(`<span class="tag tag-special">Pernoita Ibérico</span>`);
+          } else if (log.pernoita === 'internacional') {
+            totalIsento += 44.00;
+            badges.push(`<span class="tag tag-special">Pernoita Internacional</span>`);
+          } else {
+            badges.push(`<span class="tag">Sem Pernoita</span>`);
+          }
+
+          if (log.temCargaDescarga) {
+            totalVariávelTributável += VALOR_CARGA_DESCARGA_DIA;
+            badges.push(`<span class="tag">Carga/Descarga</span>`);
+          } else {
+            badges.push(`<span class="tag">Sem Carga/Desc.</span>`);
+          }
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${formatDatePt(log.date)}</strong></td>
+          <td class="detail-list">
+            <div style="margin-bottom:4px;"><strong>${typeLabel}</strong></div>
+            <div>${badges.join('')}</div>
+          </td>
+          <td>${isWork ? log.hours + 'h' : '-'}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn-edit" onclick="startEditEntry(${log.id})">✏️ Editar</button>
+              <button type="button" class="btn-del" onclick="askDeleteEntry(${log.id})">🗑️ Eliminar</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (isQuarterlyMonth && enablePremioCheckbox.checked) {
+        const premioVal = parseFloat(premioInput.value) || 0;
+        totalIsento += premioVal;
+      }
+
+      const ajudasExtraVal = parseFloat(document.getElementById('ajudasExtra').value) || 0;
+      totalIsento += ajudasExtraVal;
+
+      let baseFixa = config.base + config.cl59 + config.cl61 + config.diuturnidades;
+
+      if (faltasInjustificadasCount > 0) {
+        const valorPorDia = config.base / 30;
+        const totalDescontoFaltas = valorPorDia * faltasInjustificadasCount;
+        baseFixa -= totalDescontoFaltas;
+      }
+
+      document.getElementById('totalFixosDisplay').innerText = baseFixa.toFixed(2) + ' €';
+
+      const totalBrutoSujeito = baseFixa + totalVariávelTributável;
+
+      const ss = totalBrutoSujeito * 0.11;
+      const taxaIrsDecimal = (config.taxaIrs || 3.70) / 100;
+      const irs = totalBrutoSujeito * taxaIrsDecimal; 
+      const totalDescontos = ss + irs;
+
+      const totalLiquido = totalBrutoSujeito - totalDescontos + totalIsento;
+
+      document.getElementById('irsLabel').innerText = (config.taxaIrs || 3.70).toFixed(2) + '%';
+      document.getElementById('totalVariávelTributavel').innerText = totalVariávelTributável.toFixed(2) + ' €';
+      document.getElementById('totalIsento').innerText = totalIsento.toFixed(2) + ' €';
+      document.getElementById('totalDescontos').innerText = '- ' + totalDescontos.toFixed(2) + ' €';
+      document.getElementById('totalLiquido').innerText = totalLiquido.toFixed(2) + ' €';
+    }
+
+    renderApp();
+
+    /* ================= INSTALAÇÃO PWA (BOTÃO DEDICADO) ================= */
+    let deferredInstallPrompt = null;
+
+    function isAppInstalled() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallButtonVisibility() {
+      const btn = document.getElementById('installAppBtn');
+      if (!btn) return;
+      if (isAppInstalled()) {
+        btn.classList.remove('visible');
+      } else {
+        btn.classList.add('visible');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.classList.remove('visible');
+    });
+
+    function closeInstallHelpModal() {
+      const modal = document.getElementById('installHelpModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choiceResult = await deferredInstallPrompt.userChoice;
+        if (choiceResult && choiceResult.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          const btn = document.getElementById('installAppBtn');
+          if (btn) btn.classList.remove('visible');
+        }
+        return;
+      }
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const msgEl = document.getElementById('installModalMessage');
+      const stepsEl = document.getElementById('installModalSteps');
+      const modal = document.getElementById('installHelpModal');
+
+      if (!modal || !msgEl || !stepsEl) return;
+
+      if (isIOS) {
+        msgEl.textContent = 'Para instalar a app no iPhone ou iPad:';
+        stepsEl.innerHTML = '1. Toca no ícone <strong>Partilhar</strong> (quadrado com seta para cima) na barra do Safari.<br>2. Desliza para baixo e toca em <strong>Adicionar ao Ecrã Principal</strong>.<br>3. Confirma tocando em <strong>Adicionar</strong>.';
+      } else {
+        msgEl.textContent = 'Para instalar a app no telemóvel ou computador:';
+        stepsEl.innerHTML = '1. Abre o menu do navegador (<strong>⋮</strong> no canto superior direito).<br>2. Seleciona <strong>Instalar aplicação</strong> ou <strong>Adicionar ao ecrã principal</strong>.<br>3. Confirma a instalação.';
+      }
+      modal.classList.add('open');
+    }
+
+    updateInstallButtonVisibility();
+
+    // Registo do Service Worker para instalação PWA e atualização automática
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+    }
+  </script>
 </body>
 </html>
