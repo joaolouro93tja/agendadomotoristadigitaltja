@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-tja-v3-3-beta';
+const CACHE_NAME = 'agenda-tja-v3-4-beta';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

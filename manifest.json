@@ -1,6 +1,6 @@
 {
-  "name": "Agenda do Motorista - TJA (v3.3 Beta)",
-  "short_name": "Agenda TJA v3.3",
+  "name": "Agenda do Motorista - TJA (v3.4 Beta)",
+  "short_name": "Agenda TJA v3.4",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#004080",
@@ -13,5 +13,5 @@
       "purpose": "any maskable"
     }
   ],
-  "version": "3.3 (Beta)"
+  "version": "3.4 (Beta)"
 }
