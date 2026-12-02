@@ -1433,45 +1433,106 @@
       });
     }
 
+    function cleanDriverDisplayName(drvStr) {
+      let s = String(drvStr || '').replace(/\s+/g, ' ').trim();
+      if (!s) return '';
+      // Separar camelCase colado do PDF (ex: "MiguelFerreira" -> "Miguel Ferreira")
+      s = s.replace(/([a-zà-ÿ])([A-ZÀ-Ý])/g, '$1 $2');
+      // Remover repetição exata de palavras seguidas
+      s = s.replace(/\b([A-Za-zÀ-ÿ.'-]+)\s+\1\b/gi, '$1');
+      // Se o nome inteiro estiver duplicado lado a lado, fica apenas uma vez
+      const mNum = s.match(/^(\d{2,5})\s+(.+)$/);
+      if (mNum) {
+        const num = mNum[1];
+        let rest = mNum[2].trim();
+        const words = rest.split(/\s+/);
+        if (words.length >= 2 && words.length % 2 === 0) {
+          const half = words.length / 2;
+          if (words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) {
+            rest = words.slice(0, half).join(' ');
+          }
+        }
+        return `${num} ${rest}`.trim();
+      }
+      const words = s.split(/\s+/);
+      if (words.length >= 2 && words.length % 2 === 0) {
+        const half = words.length / 2;
+        if (words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) {
+          return words.slice(0, half).join(' ');
+        }
+      }
+      return s;
+    }
+
     function groupMatchesByDriver(matches) {
       const driversOrder = [];
       const map = new Map();
 
-      function normalizeDriverGroupKey(drvStr) {
-        let s = String(drvStr || '').replace(/\s+/g, ' ').trim();
-        if (!s) return '';
-        const mNum = s.match(/^(\d{2,5})\s+(.+)$/);
-        if (mNum) {
-          const num = mNum[1];
-          let rest = mNum[2].trim();
-          const words = rest.split(' ');
-          if (words.length >= 2 && words.length % 2 === 0) {
-            const half = words.length / 2;
-            if (words.slice(0, half).join(' ').toLowerCase() === words.slice(half).join(' ').toLowerCase()) {
-              rest = words.slice(0, half).join(' ');
-            }
+      // Primeira passagem: descobrir nomes associados a cada número de motorista (ex: 4281 -> nome)
+      const numToName = new Map();
+      matches.forEach(m => {
+        const disp = cleanDriverDisplayName(m.motorista);
+        const matchNumName = disp.match(/^(\d{2,5})\s+(.+)$/);
+        if (matchNumName) {
+          const num = matchNumName[1];
+          const nameOnly = matchNumName[2].trim();
+          if (nameOnly && !numToName.has(num)) {
+            numToName.set(num, nameOnly);
           }
-          const dupWord = rest.match(/^([A-Za-zÀ-ÿ.'-]+)\s+\1$/i);
-          if (dupWord) rest = dupWord[1];
-          return `NUM:${num}|NAME:${rest.toUpperCase()}`;
         }
-        const dupWordOnly = s.match(/^([A-Za-zÀ-ÿ.'-]+)\s+\1$/i);
-        if (dupWordOnly) s = dupWordOnly[1];
-        return `NAME:${s.toUpperCase()}`;
+      });
+
+      function normalizeDriverGroupKey(drvStr, rowObj) {
+        const disp = cleanDriverDisplayName(drvStr);
+        if (disp) {
+          const mNumName = disp.match(/^(\d{2,5})\s+(.+)$/);
+          if (mNumName) {
+            const num = mNumName[1];
+            const nameNorm = mNumName[2].toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '');
+            return `DRV_NUM_${num}_${nameNorm}`;
+          }
+          const mOnlyNum = disp.match(/^(\d{2,5})$/);
+          if (mOnlyNum) {
+            const num = mOnlyNum[1];
+            const knownName = numToName.get(num);
+            if (knownName) {
+              return `DRV_NUM_${num}_${knownName.toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '')}`;
+            }
+            return `DRV_NUM_${num}`;
+          }
+          return `DRV_NAME_${disp.toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '')}`;
+        }
+        // Se a linha não tem motorista mas partilha trator/reboque com um motorista conhecido, agrupa pela viatura
+        const vehKey = [normalizePlate(rowObj && rowObj.tratorMat), normalizePlate(rowObj && rowObj.reboqueMat)].filter(Boolean).join('_');
+        return vehKey ? `VEH_${vehKey}` : 'DRV_SEM_NOME';
       }
 
-      matches.forEach((m, index) => {
-        const cleanDriver = m.motorista ? m.motorista.replace(/\s+/g, ' ').trim() : '';
-        const normKey = normalizeDriverGroupKey(cleanDriver);
-        const key = normKey ? `DRV:${normKey}` : `SOLO:${index + 1}:${m.horaCarga || ''}:${m.journeyId || ''}`;
+      matches.forEach(m => {
+        const disp = cleanDriverDisplayName(m.motorista);
+        const key = normalizeDriverGroupKey(disp, m);
+        let label = disp;
+        const mOnlyNum = disp.match(/^(\d{2,5})$/);
+        if (mOnlyNum && numToName.has(mOnlyNum[1])) {
+          label = `${mOnlyNum[1]} ${numToName.get(mOnlyNum[1])}`;
+        }
+        if (!label) {
+          label = 'Serviço sem motorista identificado';
+        }
+
         if (!map.has(key)) {
           map.set(key, {
-            label: cleanDriver || `Serviço ${index + 1} (sem motorista na linha)`,
+            label,
             rows: []
           });
           driversOrder.push(key);
+        } else {
+          // Preferir rótulo mais completo (com nome) se existir
+          const existing = map.get(key);
+          if (label.length > existing.label.length && !existing.label.includes('sem motorista')) {
+            existing.label = label;
+          }
         }
-        map.get(key).rows.push(m);
+        map.get(key).rows.push({ ...m, motorista: label });
       });
 
       return driversOrder.map((key, idx) => ({
@@ -1643,23 +1704,24 @@
 
             const rowTimes = r.items.filter(it => timeStrictRe.test(it.str));
             if (cHoraCarga && cHoraDesc && rowTimes.length > 0) {
+              const midColX = (cHoraCarga.x + cHoraDesc.x) / 2;
               rowTimes.forEach(it => {
                 const dCarga = Math.abs(it.x - cHoraCarga.x);
                 const dDesc = Math.abs(it.x - cHoraDesc.x);
-                if (dCarga <= 18 && dCarga <= dDesc) {
-                  horaCarga = it.str;
-                } else if (dDesc <= 18 && dDesc < dCarga) {
-                  horaDescarga = it.str;
+                if (it.x <= midColX && dCarga <= 14) {
+                  if (!horaCarga) horaCarga = it.str;
+                } else if (it.x > midColX && dDesc <= 14) {
+                  if (!horaDescarga) horaDescarga = it.str;
                 }
               });
-            }
-
-            if ((!horaCarga || !horaDescarga) && rowTimes.length >= 2) {
-              const hasVeh = plateTratorRe.test(r.text) || plateRebRe.test(r.text) || /\bTRA\d+\b/i.test(r.text);
-              if (hasVeh || (cHoraCarga && cHoraDesc)) {
-                rowTimes.sort((a, b) => a.x0 - b.x0);
-                horaCarga = horaCarga || rowTimes[0].str;
-                horaDescarga = horaDescarga || rowTimes[1].str;
+            } else if (rowTimes.length > 0) {
+              rowTimes.sort((a, b) => a.x0 - b.x0);
+              if (rowTimes.length >= 2) {
+                horaCarga = rowTimes[0].str;
+                horaDescarga = rowTimes[1].str;
+              } else {
+                // Uma única hora na linha: se não houver hora de carga/descarga definida, fica apenas com a hora encontrada sem duplicar
+                horaCarga = rowTimes[0].str;
               }
             }
 
@@ -1960,7 +2022,7 @@
         return `
           <div class="driver-group">
             <div class="driver-group-title">
-              <span>👤 Motorista ${group.driverNumber}: ${escapeHtml(group.driverLabel)} (${group.rows.length} serviço(s))</span>
+              <span>👤 ${escapeHtml(group.driverLabel)} (${group.rows.length} serviço(s))</span>
               ${openAllButtonHtml}
             </div>
             <div class="rota-list">${cardsHtml}</div>
