@@ -1546,7 +1546,7 @@
       }));
     }
 
-    function openLinksForMatches    function openLinksForMatches(matches) {
+    function openLinksForMatches(matches) {
       const uniqueUrls = Array.from(new Set(matches.map(m => m.url).filter(Boolean)));
       if (uniqueUrls.length === 0) return;
 
@@ -1751,7 +1751,7 @@
               }
             }
 
-            // Exceções de linhas partidas// Exceções de linhas partidas (ex.: envases):
+            // Exceções de linhas partidas (ex.: envases):
             // Se só existe hora de carga na linha, mantém apenas hora de carga (sem inventar/puxar descarga de outra linha).
             // Se só existe hora de descarga na linha, mantém apenas hora de descarga (sem inventar/puxar carga de outra linha).
             if (!horaCarga && !horaDescarga) return;
