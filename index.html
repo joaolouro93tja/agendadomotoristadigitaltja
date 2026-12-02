@@ -1465,11 +1465,34 @@
       return s;
     }
 
+    function normalizeNameTokens(nameStr) {
+      return String(nameStr || '')
+        .toUpperCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^A-Z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function isSamePersonName(nameA, nameB) {
+      const tokA = normalizeNameTokens(nameA);
+      const tokB = normalizeNameTokens(nameB);
+      if (tokA.length === 0 || tokB.length === 0) return false;
+      const strA = tokA.join(' ');
+      const strB = tokB.join(' ');
+      if (strA === strB) return true;
+      if (strA.includes(strB) || strB.includes(strA)) return true;
+      // Verifica se todos os tokens do nome mais curto existem no nome mais longo (ex: "Rui Costa" vs "Rui Manuel Costa")
+      const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
+      return shorter.every(t => longer.includes(t));
+    }
+
     function groupMatchesByDriver(matches) {
       const driversOrder = [];
       const map = new Map();
 
-      // Associa cada número de motorista ao nome completo mais informativo encontrado nas linhas desse número
+      // 1) Associa cada número de motorista ao nome mais informativo encontrado nas linhas desse número
       const numToBestLabel = new Map();
       matches.forEach(m => {
         const disp = cleanDriverDisplayName(m.motorista);
@@ -1483,60 +1506,166 @@
         }
       });
 
-      function buildDriverKeyAndLabel(drvStr, rowObj, idx) {
+      // 2) Constrói a lista de nomes conhecidos com número para cruzar linhas que só tenham o nome
+      const numberedDrivers = Array.from(numToBestLabel.entries()).map(([num, fullLabel]) => {
+        const m = fullLabel.match(/^(\d{2,5})\s+(.+)$/);
+        return {
+          num,
+          namePart: m ? m[2] : fullLabel,
+          fullLabel
+        };
+      });
+
+      function resolveCanonicalDriver(drvStr) {
         const disp = cleanDriverDisplayName(drvStr);
-        if (disp) {
-          const mNumName = disp.match(/^(\d{2,5})\s+(.+)$/);
-          if (mNumName) {
-            const num = mNumName[1];
-            const nameNorm = mNumName[2].toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '');
-            const bestLabel = numToBestLabel.get(num) || disp;
-            return {
-              key: `NUM_${num}_${nameNorm}`,
-              label: bestLabel
-            };
-          }
-          const mOnlyNum = disp.match(/^(\d{2,5})$/);
-          if (mOnlyNum) {
-            const num = mOnlyNum[1];
-            const bestLabel = numToBestLabel.get(num) || num;
-            return {
-              key: `NUM_${num}`,
-              label: bestLabel
-            };
-          }
-          const nameNorm = disp.toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '');
+        if (!disp) return null;
+
+        const mNumName = disp.match(/^(\d{2,5})\s+(.+)$/);
+        if (mNumName) {
+          const num = mNumName[1];
+          const namePart = mNumName[2].trim();
+          const bestLabel = numToBestLabel.get(num) || disp;
           return {
-            key: `NAME_${nameNorm}`,
-            label: disp
+            key: `NUM_${num}`,
+            label: bestLabel,
+            num,
+            namePart
           };
         }
 
-        // Linha sem nome/número explícito: tenta associar ao motorista anterior ou seguinte na mesma viatura
-        const vehKey = [normalizePlate(rowObj && rowObj.tratorMat), normalizePlate(rowObj && rowObj.reboqueMat)]
-          .filter(Boolean)
-          .join('_');
+        const mOnlyNum = disp.match(/^(\d{2,5})$/);
+        if (mOnlyNum) {
+          const num = mOnlyNum[1];
+          const bestLabel = numToBestLabel.get(num) || num;
+          const mBest = bestLabel.match(/^(\d{2,5})\s+(.+)$/);
+          return {
+            key: `NUM_${num}`,
+            label: bestLabel,
+            num,
+            namePart: mBest ? mBest[2].trim() : ''
+          };
+        }
+
+        // Linha sem número explícito: tenta corresponder a um motorista já identificado com número
+        const matchedNumDrv = numberedDrivers.find(nd => isSamePersonName(disp, nd.namePart));
+        if (matchedNumDrv) {
+          return {
+            key: `NUM_${matchedNumDrv.num}`,
+            label: matchedNumDrv.fullLabel,
+            num: matchedNumDrv.num,
+            namePart: matchedNumDrv.namePart
+          };
+        }
+
+        const normKey = normalizeNameTokens(disp).join('_');
         return {
-          key: vehKey ? `VEH_${vehKey}_IDX_${idx}` : `SOLO_${idx}`,
-          label: 'Serviço sem motorista na linha'
+          key: `NAME_${normKey}`,
+          label: disp,
+          num: '',
+          namePart: disp
         };
       }
 
-      matches.forEach((m, idx) => {
-        const { key, label } = buildDriverKeyAndLabel(m.motorista, m, idx);
-        if (!map.has(key)) {
-          map.set(key, {
-            label,
-            rows: []
-          });
-          driversOrder.push(key);
-        } else {
-          const existing = map.get(key);
-          if (label.length > existing.label.length) {
-            existing.label = label;
+      // Primeira passagem: linhas com motorista explícito
+      const resolvedPerIdx = matches.map(m => resolveCanonicalDriver(m.motorista));
+
+      // Segunda passagem: linhas sem motorista explícito -> associa ao motorista anterior ou seguinte da mesma viatura
+      for (let i = 0; i < matches.length; i++) {
+        if (!resolvedPerIdx[i]) {
+          const curVeh = [normalizePlate(matches[i].tratorMat), normalizePlate(matches[i].reboqueMat)].filter(Boolean).join('|');
+          let linked = null;
+
+          // Procura para trás na mesma viatura
+          for (let p = i - 1; p >= 0; p--) {
+            if (resolvedPerIdx[p]) {
+              const pVeh = [normalizePlate(matches[p].tratorMat), normalizePlate(matches[p].reboqueMat)].filter(Boolean).join('|');
+              if (!curVeh || !pVeh || curVeh === pVeh) {
+                linked = resolvedPerIdx[p];
+                break;
+              }
+            }
+          }
+
+          // Se não encontrou para trás, procura para a frente na mesma viatura
+          if (!linked) {
+            for (let n = i + 1; n < matches.length; n++) {
+              if (resolvedPerIdx[n]) {
+                const nVeh = [normalizePlate(matches[n].tratorMat), normalizePlate(matches[n].reboqueMat)].filter(Boolean).join('|');
+                if (!curVeh || !nVeh || curVeh === nVeh) {
+                  linked = resolvedPerIdx[n];
+                  break;
+                }
+              }
+            }
+          }
+
+          if (linked) {
+            resolvedPerIdx[i] = { ...linked, inferredFromVehicle: true };
+          } else {
+            resolvedPerIdx[i] = {
+              key: `SOLO_${i}`,
+              label: 'Serviço sem motorista na linha',
+              num: '',
+              namePart: ''
+            };
           }
         }
-        map.get(key).rows.push({ ...m, motorista: label });
+      }
+
+      // Terceira passagem: consolida grupos que representem exatamente a mesma pessoa por nome
+      const keyAlias = new Map();
+      const existingEntries = [];
+      resolvedPerIdx.forEach(info => {
+        if (!info.key.startsWith('NUM_') && !info.key.startsWith('NAME_')) return;
+        const matchExisting = existingEntries.find(e =>
+          (e.num && info.num && e.num === info.num) ||
+          (info.namePart && e.namePart && isSamePersonName(info.namePart, e.namePart))
+        );
+        if (matchExisting) {
+          if (info.key !== matchExisting.key) {
+            keyAlias.set(info.key, matchExisting.key);
+          }
+          if (info.label.length > matchExisting.label.length) {
+            matchExisting.label = info.label;
+          }
+        } else {
+          existingEntries.push({ ...info });
+        }
+      });
+
+      function resolveAlias(k) {
+        let cur = k;
+        const seen = new Set();
+        while (keyAlias.has(cur) && !seen.has(cur)) {
+          seen.add(cur);
+          cur = keyAlias.get(cur);
+        }
+        return cur;
+      }
+
+      matches.forEach((m, idx) => {
+        const info = resolvedPerIdx[idx];
+        const finalKey = resolveAlias(info.key);
+        const aliasEntry = existingEntries.find(e => resolveAlias(e.key) === finalKey);
+        const finalLabel = (aliasEntry && aliasEntry.label) || info.label;
+
+        if (!map.has(finalKey)) {
+          map.set(finalKey, {
+            label: finalLabel,
+            rows: []
+          });
+          driversOrder.push(finalKey);
+        } else {
+          const existing = map.get(finalKey);
+          if (finalLabel.length > existing.label.length) {
+            existing.label = finalLabel;
+          }
+        }
+        map.get(finalKey).rows.push({
+          ...m,
+          motorista: finalLabel,
+          _inferredDriver: Boolean(info.inferredFromVehicle)
+        });
       });
 
       return driversOrder.map((key, idx) => ({
@@ -1771,10 +1900,18 @@
               const x = it.x;
               if (/https?:\/\/|technical\/public-transport|document\/v1|documents\/by/i.test(s)) return;
 
-              if (cNrMot && Math.abs(x - cNrMot.x) <= 8.5) {
-                if (/^\d{1,5}$/.test(s)) nrMot = s;
-              } else if (cMot && (cMot.x0 - 8) <= x && x <= (cTrCode ? cTrCode.x0 - 2 : cMot.x1 + 14)) {
-                motParts.push(s);
+              if (cNrMot && Math.abs(x - cNrMot.x) <= 12) {
+                if (/^\d{2,5}$/.test(s)) {
+                  nrMot = s;
+                } else if (cMot && x >= (cMot.x0 - 10)) {
+                  motParts.push(s);
+                }
+              } else if (cMot && (cMot.x0 - 10) <= x && x <= (cTrCode ? cTrCode.x0 - 2 : cMot.x1 + 16)) {
+                if (/^\d{2,5}$/.test(s) && !nrMot) {
+                  nrMot = s;
+                } else {
+                  motParts.push(s);
+                }
               } else if (cTrCode && (cTrCode.x0 - 3) <= x && x <= (cRebCode ? cRebCode.x0 - 2 : cTrCode.x1 + 16)) {
                 const mTr = s.match(plateTratorRe);
                 if (mTr) tratorMat = mTr[1].toUpperCase();
@@ -1856,16 +1993,25 @@
               }
             });
 
-            const candLinks = pageLinks.filter(lk => lk.y >= yBot - 4 && lk.y <= yTop + 4);
+            function isValidSheetUrl(u) {
+              if (!u) return false;
+              const trimmed = u.trim();
+              if (!/^https?:\/\//i.test(trimmed)) return false;
+              if (/undefined|null|\[object/i.test(trimmed)) return false;
+              return true;
+            }
+
+            const candLinks = pageLinks.filter(lk => lk.y >= yBot - 4 && lk.y <= yTop + 4 && isValidSheetUrl(lk.url));
             if (candLinks.length > 0) {
               candLinks.sort((a, b) => Math.abs(a.y - srv.y) - Math.abs(b.y - srv.y));
               srv.url = candLinks[0].url;
             } else if (pageLinks.length > 0) {
-              // Fallback para planos com espaçamento irregular ou muitas linhas: procurar link mais próximo na vertical
+              // Fallback apenas para links válidos próximos na vertical
               const nearbyLinks = pageLinks
+                .filter(lk => isValidSheetUrl(lk.url))
                 .slice()
                 .sort((a, b) => Math.abs(a.y - srv.y) - Math.abs(b.y - srv.y));
-              if (nearbyLinks.length > 0 && Math.abs(nearbyLinks[0].y - srv.y) <= 90) {
+              if (nearbyLinks.length > 0 && Math.abs(nearbyLinks[0].y - srv.y) <= 60) {
                 srv.url = nearbyLinks[0].url;
               }
             }
@@ -1907,7 +2053,15 @@
           rows: parsedRows
         };
         localStorage.setItem('tja_rota_planos_v1', JSON.stringify(rotaPlanos));
-        clearRotaFeedback();
+        const missingLinksCount = parsedRows.filter(r => !r.url).length;
+        if (parsedRows.length > 0 && missingLinksCount > 0) {
+          showRotaFeedback(
+            `Plano carregado (${parsedRows.length} linha(s)), mas ${missingLinksCount} linha(s) não têm hiperligação válida no PDF.`,
+            'error'
+          );
+        } else {
+          clearRotaFeedback();
+        }
         renderRotaResults();
 
         if (document.getElementById('autoOpenLinksOnMatch').checked) {
@@ -2006,13 +2160,16 @@
           : '';
 
         const cardsHtml = group.rows.map(m => {
-          const hasLink = Boolean(m.url);
+          const hasLink = Boolean(m.url && /^https?:\/\//i.test(m.url.trim()));
           const linkLabel = m.journeyId
             ? `📄 Abrir Folha (${escapeHtml(m.journeyId)})`
             : '📄 Abrir Folha de Rota';
 
           const updatedBadge = m.updatedRecently ? `<span class="tag tag-updated">🔄 Atualizado</span>` : '';
           const planoBadge = m._planoLabel ? `<span class="tag">${escapeHtml(m._planoLabel)}</span>` : '';
+          const noLinkNote = !hasLink
+            ? `<div class="rota-note">🔗 Hiperligação em falta ou inválida no PDF desta linha — o link de origem não foi gerado ou veio vazio no plano de hoje.</div>`
+            : '';
           return `
             <div class="rota-item" style="${m.updatedRecently ? 'border-left-color: var(--warning-border);' : ''}">
               <div class="rota-item-header">
@@ -2030,14 +2187,15 @@
               </div>
               <div class="rota-dest">${escapeHtml(m.destino)}</div>
               <div class="rota-sub">
-                ${m.motorista ? `<strong>Motorista:</strong> ${escapeHtml(m.motorista)}<br>` : ''}
-                ${m.tratorCode || m.reboqueCode ? `<strong>Frota:</strong> ${escapeHtml(m.tratorCode)} / ${escapeHtml(m.reboqueCode)}` : ''}
+                ${m.motorista ? `<strong>Motorista:</strong> ${escapeHtml(m.motorista)}${m._inferredDriver ? ' <em>(associado pela viatura)</em>' : ''}<br>` : ''}
+                ${m.tratorCode || m.reboqueCode ? `<strong>Frota:</strong> ${escapeHtml(m.tratorCode || '—')} / ${escapeHtml(m.reboqueCode || '—')}` : ''}
               </div>
               ${(m.hasPlateMismatchHint || (document.getElementById('searchMatriculaOriginal')?.value.trim())) ? `<div class="rota-note">🔄 Atenção: se a viatura foi trocada, a folha dentro do link pode manter a matrícula original do serviço. Confirme a matrícula na folha ao abrir.</div>` : ''}
               ${m.nota ? `<div class="rota-note">⚠️ ${escapeHtml(m.nota)}</div>` : ''}
+              ${noLinkNote}
               <div class="rota-actions">
                 <a class="rota-link-btn ${hasLink ? '' : 'disabled'}" href="${hasLink ? escapeHtml(m.url) : '#'}" target="_blank" rel="noopener noreferrer">
-                  ${hasLink ? linkLabel : 'Sem hiperligação nesta linha'}
+                  ${hasLink ? linkLabel : 'Sem hiperligação válida no PDF'}
                 </a>
                 ${hasLink ? `<button type="button" class="rota-copy-btn" onclick="copyRotaLink('${escapeHtml(m.url)}')">Copiar Link</button>` : ''}
               </div>
